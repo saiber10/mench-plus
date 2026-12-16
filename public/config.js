@@ -4,5 +4,5 @@
  * برای تست محلی با خالی گذاشتن مقدار، برنامه به همان آدرس سایت وصل می‌شود.
  */
 window.LUDO_CONFIG = {
-  API_BASE: ''
+  API_BASE: 'https://mench-plus.onrender.com'
 };
