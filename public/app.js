@@ -4,8 +4,10 @@
   const $ = (selector) => document.querySelector(selector);
   const Engine = window.LudoEngine;
   const COLORS = Engine.COLORS;
-  const CELL = 20;
-  const OFFSET = 160;
+  // مسیر دور صفحه بزرگ‌تر شده و تا لبهٔ خانه‌های رنگی امتداد دارد.
+  const TRACK_SIZE = 328;
+  const CELL = TRACK_SIZE / 14;
+  const OFFSET = (600 - TRACK_SIZE) / 2;
   const START_INDEX = Engine.START_INDEX;
   const TRACK = [];
   for (let col = 0; col <= 13; col += 1) TRACK.push([0, col]);
@@ -27,7 +29,6 @@
   ];
   const START_CLASS = ['start-red', 'start-green', 'start-yellow', 'start-blue'];
   const LANE_CLASS = ['lane-red', 'lane-green', 'lane-yellow', 'lane-blue'];
-  const SAFE = new Set(Engine.getSafeIndexes());
   const DIE_DIGITS = ['۱', '۲', '۳', '۴', '۵', '۶'];
 
   let gameState = null;
@@ -54,20 +55,15 @@
   function svgCell(row, col, className = 'track-cell') {
     const x = OFFSET + col * CELL;
     const y = OFFSET + row * CELL;
-    return `<rect class="${className}" x="${x + 1}" y="${y + 1}" width="${CELL - 2}" height="${CELL - 2}" rx="3" />`;
+    return `<rect class="${className}" x="${x + 0.8}" y="${y + 0.8}" width="${CELL - 1.6}" height="${CELL - 1.6}" rx="3.5" />`;
   }
 
   function createBoardBase() {
     const trackCells = TRACK.map(([row, col], index) => {
       let className = 'track-cell';
-      if (SAFE.has(index)) className += ' safe-cell';
       const colorStart = START_INDEX.indexOf(index);
       if (colorStart >= 0) className += ` ${START_CLASS[colorStart]}`;
-      const x = OFFSET + col * CELL;
-      const y = OFFSET + row * CELL;
-      const star = SAFE.has(index) && colorStart < 0
-        ? `<text class="safe-star" x="${x + CELL / 2}" y="${y + CELL / 2 + 1}">★</text>` : '';
-      return `${svgCell(row, col, className)}${star}`;
+      return svgCell(row, col, className);
     }).join('');
 
     const lanes = HOME_LANES.map((lane, playerIndex) => lane.map(([row, col]) => svgCell(row, col, `lane-cell ${LANE_CLASS[playerIndex]}`)).join('')).join('');
@@ -627,7 +623,7 @@
     const body = `<ul>
       <li>برای خارج کردن هر مهره از خانه باید عدد ۶ بیاوری.</li>
       <li>مهره‌ها در مسیر حرکت می‌کنند و برای رسیدن به مقصد باید عدد دقیق بیاوری.</li>
-      <li>اگر روی خانهٔ غیرامن حریف فرود بیایی، مهرهٔ او به خانه برمی‌گردد.</li>
+      <li>هیچ خانهٔ امنی وجود ندارد؛ اگر روی هر خانهٔ مسیر حریف فرود بیایی، مهرهٔ او به خانه برمی‌گردد.</li>
       <li>با آوردن ۶، زدن مهرهٔ حریف یا رساندن مهره به مقصد، یک نوبت اضافه می‌گیری.</li>
       <li>اگر سه بار پشت سر هم ۶ بیاوری، نوبتت از دست می‌رود.</li>
       <li>هر بازیکنی که هر چهار مهره را به مقصد برساند، برنده است.</li>

@@ -154,7 +154,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #gameBoard { display: block; width: 100%; height: auto; overflow: visible; border-radius: 27px; }
 #gameBoard .board-base { fill: url(#boardSurface); stroke: #b7aa8f; stroke-width: 5; }
 #gameBoard .track-cell { fill: #f6f1e2; stroke: #d7d0bc; stroke-width: 1.5; }
-#gameBoard .track-cell.safe-cell { fill: #fff9e8; }
 #gameBoard .track-cell.start-red { fill: #ff9aa6; stroke: #d84a61; }
 #gameBoard .track-cell.start-green { fill: #91e6bd; stroke: #279c6b; }
 #gameBoard .track-cell.start-yellow { fill: #ffe294; stroke: #d7a62e; }
@@ -170,7 +169,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #gameBoard .token.movable { cursor: pointer; animation: tokenPulse 1.2s ease-in-out infinite; }
 #gameBoard .token.movable:hover { filter: url(#tokenGlow); }
 #gameBoard .token-number { fill: #fff; font: 800 10px Vazirmatn,Tahoma,sans-serif; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
-#gameBoard .safe-star { fill: #a69b7f; font: 13px sans-serif; text-anchor: middle; dominant-baseline: middle; opacity: .75; pointer-events: none; }
 #gameBoard .camp-title { fill: rgba(255,255,255,.9); font: 800 11px Vazirmatn,Tahoma,sans-serif; text-anchor: middle; }
 #gameBoard .finish-center { fill: #fff6df; stroke: #bcae8c; stroke-width: 4; }
 #gameBoard .finish-mark { fill: #9b8354; font: 900 29px sans-serif; text-anchor: middle; dominant-baseline: middle; }
@@ -179,7 +177,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .board-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 19px; color: #8796b7; font-size: 9px; margin: -2px 0 0; }
 .board-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .board-legend i { width: 17px; height: 17px; display: grid; place-items: center; border-radius: 5px; font-style: normal; font-size: 10px; }
-.legend-safe { color: #a89d7e; background: #f7f0dc; }
 .legend-home { color: #fff; background: #637fae; }
 .legend-finish { color: #927446; background: #f8e9bf; }
 .game-sidebar { display: flex; flex-direction: column; gap: 12px; }

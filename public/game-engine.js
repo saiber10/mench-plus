@@ -12,7 +12,6 @@
     { id: 'blue', name: 'آبی', hex: '#5995ff' }
   ];
   const START_INDEX = [8, 21, 34, 47];
-  const SAFE_INDEXES = new Set([0, 6, 8, 13, 19, 21, 26, 32, 34, 39, 45, 47]);
   const FINISH_PROGRESS = 58;
 
   function clone(value) {
@@ -139,7 +138,7 @@
       next.lastEvent = `${next.players[playerIndex].name} یک مهره را به خانه رساند!`;
     } else {
       const landedOn = trackIndex(playerIndex, newProgress);
-      if (landedOn !== null && !SAFE_INDEXES.has(landedOn)) {
+      if (landedOn !== null) {
         next.tokens.forEach((otherTokens, otherPlayer) => {
           if (otherPlayer === playerIndex) return;
           otherTokens.forEach((progress, otherToken) => {
@@ -183,9 +182,6 @@
     return COLORS[playerIndex] || COLORS[0];
   }
 
-  function getSafeIndexes() {
-    return Array.from(SAFE_INDEXES);
-  }
 
   return {
     COLORS,
@@ -198,7 +194,6 @@
     resolveNoMoves,
     skipTurn,
     getTrackPosition,
-    getPlayerColor,
-    getSafeIndexes
+    getPlayerColor
   };
 });

@@ -47,14 +47,14 @@ assert.equal(finishTry.currentPlayer, 1);
 finishTry = Engine.roll(finishTry, 6);
 assert.deepEqual(Engine.getMovableTokens(finishTry), [0, 1, 2, 3]);
 
-// Capturing an opponent on a non-safe square sends that token back to base.
+// There are no safe squares: a token on a formerly safe square can be captured.
 const captureState = Engine.createGame([{ name: 'A' }, { name: 'B' }]);
-captureState.tokens[0][0] = 6;
-captureState.tokens[1][0] = 46;
+captureState.tokens[0][0] = 11;
+captureState.tokens[1][0] = 51; // Both tokens meet on former safe index 19 after the move.
 captureState.currentPlayer = 0;
 let captureMove = Engine.roll(captureState, 1);
 captureMove = Engine.move(captureMove, 0);
-assert.equal(captureMove.tokens[0][0], 7);
+assert.equal(captureMove.tokens[0][0], 12);
 assert.equal(captureMove.tokens[1][0], 0);
 assert.equal(captureMove.currentPlayer, 0); // capture grants another turn
 
