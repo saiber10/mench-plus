@@ -1,0 +1,292 @@
+'use strict';
+
+const path = require('path');
+const http = require('http');
+const crypto = require('crypto');
+const express = require('express');
+const { WebSocketServer, WebSocket } = require('ws');
+const Engine = require('../public/game-engine');
+
+const app = express();
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server, path: '/ws' });
+const PORT = Number(process.env.PORT) || 3000;
+const rooms = new Map();
+const socketSessions = new Map();
+
+app.disable('x-powered-by');
+app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'mench-plus', rooms: rooms.size }));
+app.get('/api/status', (_req, res) => {
+  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.0.0' });
+});
+
+function send(socket, type, data = {}) {
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({ type, ...data }));
+  }
+}
+
+function sendError(socket, message) {
+  send(socket, 'error', { message });
+}
+
+function makeCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  do {
+    code = Array.from({ length: 6 }, () => alphabet[crypto.randomInt(0, alphabet.length)]).join('');
+  } while (rooms.has(code));
+  return code;
+}
+
+function safeName(value) {
+  const name = String(value || '').replace(/[<>]/g, '').trim().slice(0, 20);
+  return name || 'بازیکن';
+}
+
+function roomSnapshot(room) {
+  return {
+    code: room.code,
+    maxPlayers: room.maxPlayers,
+    hostId: room.hostId,
+    started: room.started,
+    players: room.players.map(player => ({
+      id: player.id,
+      name: player.name,
+      connected: Boolean(player.socket && player.socket.readyState === WebSocket.OPEN)
+    }))
+  };
+}
+
+function broadcastRoom(room) {
+  const snapshot = roomSnapshot(room);
+  room.players.forEach(player => send(player.socket, 'room', { room: snapshot }));
+}
+
+function broadcastState(room, type = 'state') {
+  const snapshot = roomSnapshot(room);
+  room.players.forEach(player => send(player.socket, type, { state: room.state, room: snapshot }));
+}
+
+function getSession(socket) {
+  const session = socketSessions.get(socket);
+  if (!session) return null;
+  const room = rooms.get(session.code);
+  if (!room) return null;
+  const player = room.players.find(item => item.id === session.playerId);
+  if (!player) return null;
+  return { room, player };
+}
+
+function attachPlayer(room, player, socket) {
+  if (player.socket && player.socket !== socket && player.socket.readyState === WebSocket.OPEN) {
+    try { player.socket.close(4001, 'Session moved'); } catch { /* no-op */ }
+  }
+  player.socket = socket;
+  socketSessions.set(socket, { code: room.code, playerId: player.id });
+  room.lastActivity = Date.now();
+}
+
+function createRoom(socket, message) {
+  const requested = Number(message.maxPlayers);
+  const maxPlayers = Math.min(4, Math.max(2, Number.isInteger(requested) ? requested : 4));
+  const player = {
+    id: crypto.randomUUID(),
+    name: safeName(message.name),
+    socket
+  };
+  const code = makeCode();
+  const room = {
+    code,
+    maxPlayers,
+    hostId: player.id,
+    players: [player],
+    started: false,
+    state: null,
+    createdAt: Date.now(),
+    lastActivity: Date.now()
+  };
+  rooms.set(code, room);
+  attachPlayer(room, player, socket);
+  send(socket, 'created', { playerId: player.id, isHost: true, room: roomSnapshot(room) });
+  broadcastRoom(room);
+}
+
+function joinRoom(socket, message) {
+  const code = String(message.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const room = rooms.get(code);
+  if (!room) return sendError(socket, 'اتاقی با این کد پیدا نشد.');
+
+  const reconnectId = String(message.playerId || '');
+  if (reconnectId) {
+    const existing = room.players.find(player => player.id === reconnectId);
+    if (existing) {
+      attachPlayer(room, existing, socket);
+      send(socket, 'joined', { playerId: existing.id, isHost: existing.id === room.hostId, room: roomSnapshot(room) });
+      broadcastRoom(room);
+      if (room.started && room.state) send(socket, 'game', { state: room.state, room: roomSnapshot(room) });
+      return;
+    }
+  }
+
+  if (room.started) return sendError(socket, 'این بازی شروع شده و امکان ورود بازیکن جدید وجود ندارد.');
+  if (room.players.length >= room.maxPlayers) return sendError(socket, 'ظرفیت این اتاق تکمیل شده است.');
+
+  const player = { id: crypto.randomUUID(), name: safeName(message.name), socket };
+  room.players.push(player);
+  room.lastActivity = Date.now();
+  attachPlayer(room, player, socket);
+  send(socket, 'joined', { playerId: player.id, isHost: false, room: roomSnapshot(room) });
+  broadcastRoom(room);
+}
+
+function reconnect(socket, message) {
+  const code = String(message.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  joinRoom(socket, { ...message, code, playerId: message.playerId });
+}
+
+function startGame(socket) {
+  const session = getSession(socket);
+  if (!session) return sendError(socket, 'ابتدا وارد یک اتاق شو.');
+  const { room, player } = session;
+  if (player.id !== room.hostId) return sendError(socket, 'فقط میزبان می‌تواند بازی را شروع کند.');
+  if (room.started) return sendError(socket, 'بازی قبلاً شروع شده است.');
+  if (room.players.length < 2) return sendError(socket, 'برای شروع بازی حداقل دو بازیکن لازم است.');
+
+  room.started = true;
+  room.state = Engine.createGame(room.players.map(item => ({
+    id: item.id,
+    name: item.name,
+    isAI: false,
+    connected: Boolean(item.socket && item.socket.readyState === WebSocket.OPEN)
+  })));
+  room.lastActivity = Date.now();
+  broadcastState(room, 'game');
+}
+
+function rollDice(socket) {
+  const session = getSession(socket);
+  if (!session) return sendError(socket, 'اتاق بازی پیدا نشد.');
+  const { room, player } = session;
+  if (!room.started || !room.state) return sendError(socket, 'بازی هنوز شروع نشده است.');
+  const current = room.state.players[room.state.currentPlayer];
+  if (!current || current.id !== player.id) return sendError(socket, 'الان نوبت شما نیست.');
+  if (room.state.dice !== null) return sendError(socket, 'ابتدا مهرهٔ قابل حرکت را انتخاب کن.');
+
+  room.state = Engine.roll(room.state);
+  if (room.state.dice !== null && Engine.getMovableTokens(room.state).length === 0) {
+    room.state = Engine.resolveNoMoves(room.state);
+  }
+  room.lastActivity = Date.now();
+  broadcastState(room);
+}
+
+function moveToken(socket, message) {
+  const session = getSession(socket);
+  if (!session) return sendError(socket, 'اتاق بازی پیدا نشد.');
+  const { room, player } = session;
+  if (!room.started || !room.state) return sendError(socket, 'بازی هنوز شروع نشده است.');
+  const current = room.state.players[room.state.currentPlayer];
+  if (!current || current.id !== player.id) return sendError(socket, 'الان نوبت شما نیست.');
+  const tokenIndex = Number(message.tokenIndex);
+  if (!Number.isInteger(tokenIndex) || !Engine.getMovableTokens(room.state).includes(tokenIndex)) {
+    return sendError(socket, 'این مهره امکان حرکت ندارد.');
+  }
+  room.state = Engine.move(room.state, tokenIndex);
+  room.lastActivity = Date.now();
+  broadcastState(room);
+}
+
+function scheduleDisconnectedTurn(room, playerId) {
+  if (!room.started || !room.state) return;
+  const current = room.state.players[room.state.currentPlayer];
+  if (!current || current.id !== playerId) return;
+  const code = room.code;
+  setTimeout(() => {
+    const liveRoom = rooms.get(code);
+    if (!liveRoom || !liveRoom.started || !liveRoom.state) return;
+    const livePlayer = liveRoom.players.find(item => item.id === playerId);
+    const liveCurrent = liveRoom.state.players[liveRoom.state.currentPlayer];
+    if (livePlayer && livePlayer.socket && livePlayer.socket.readyState === WebSocket.OPEN) return;
+    if (!liveCurrent || liveCurrent.id !== playerId) return;
+    liveRoom.state = Engine.skipTurn(liveRoom.state, `${livePlayer?.name || 'بازیکن'} پس از قطع اتصال، نوبتش را از دست داد.`);
+    liveRoom.lastActivity = Date.now();
+    broadcastState(liveRoom);
+  }, 15000).unref();
+}
+
+function leaveRoom(socket) {
+  const session = getSession(socket);
+  if (!session) {
+    send(socket, 'left');
+    return;
+  }
+  const { room, player } = session;
+  socketSessions.delete(socket);
+  if (room.started) {
+    // During a running match, keep the seat reserved so this player can reconnect.
+    if (player.socket === socket) player.socket = null;
+    room.lastActivity = Date.now();
+    broadcastRoom(room);
+    scheduleDisconnectedTurn(room, player.id);
+  } else {
+    room.players = room.players.filter(item => item.id !== player.id);
+    if (room.players.length === 0) rooms.delete(room.code);
+    else {
+      if (room.hostId === player.id) room.hostId = room.players[0].id;
+      room.lastActivity = Date.now();
+      broadcastRoom(room);
+    }
+  }
+  send(socket, 'left');
+}
+
+wss.on('connection', socket => {
+  socket.on('message', raw => {
+    let message;
+    try { message = JSON.parse(raw.toString()); }
+    catch { return sendError(socket, 'پیام ارسالی معتبر نیست.'); }
+    if (!message || typeof message.type !== 'string') return sendError(socket, 'نوع درخواست مشخص نیست.');
+
+    try {
+      switch (message.type) {
+        case 'create': return createRoom(socket, message);
+        case 'join': return joinRoom(socket, message);
+        case 'reconnect': return reconnect(socket, message);
+        case 'start': return startGame(socket);
+        case 'roll': return rollDice(socket);
+        case 'move': return moveToken(socket, message);
+        case 'leave': return leaveRoom(socket);
+        default: return sendError(socket, 'درخواست ناشناخته است.');
+      }
+    } catch (error) {
+      console.error('Request error:', error);
+      sendError(socket, 'خطای داخلی سرور رخ داد.');
+    }
+  });
+
+  socket.on('close', () => {
+    const session = getSession(socket);
+    socketSessions.delete(socket);
+    if (!session) return;
+    const { room, player } = session;
+    if (player.socket === socket) player.socket = null;
+    room.lastActivity = Date.now();
+    broadcastRoom(room);
+    scheduleDisconnectedTurn(room, player.id);
+  });
+});
+
+// Remove abandoned rooms after 30 minutes. Active rooms are retained to allow reconnects.
+setInterval(() => {
+  const now = Date.now();
+  for (const [code, room] of rooms.entries()) {
+    const hasConnectedPlayer = room.players.some(player => player.socket && player.socket.readyState === WebSocket.OPEN);
+    if (!hasConnectedPlayer && now - room.lastActivity > 30 * 60 * 1000) rooms.delete(code);
+  }
+}, 5 * 60 * 1000).unref();
+
+server.listen(PORT, () => {
+  console.log(`Mench Plus server listening on port ${PORT}`);
+});

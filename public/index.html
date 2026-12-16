@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a36">
+  <meta name="description" content="منچ پلاس؛ بازی منچ سه‌بعدی با هوش مصنوعی و اتاق آنلاین دوستانه">
+  <title>منچ پلاس | بازی آنلاین</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="منچ پلاس">
+        <span class="brand-icon"><span>۴</span></span>
+        <span class="brand-copy"><strong>منچ پلاس</strong><small>بازی دورهمی، هیجان بی‌پایان</small></span>
+      </a>
+      <div class="topbar-actions">
+        <span class="connection-pill"><i></i><span id="connectionLabel">آمادهٔ بازی</span></span>
+        <button class="icon-button" id="soundToggle" type="button" title="روشن یا خاموش کردن صدا" aria-label="روشن یا خاموش کردن صدا">♫</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="homeScreen" class="home-screen">
+        <div class="hero-section">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="eyebrow-spark">✦</span> نسخهٔ ویژهٔ منچ</div>
+            <h1>تاس بنداز،<br><em>قهرمان شو!</em></h1>
+            <p>با دوستانت رقابت کن یا شانس خودت را مقابل هوش مصنوعی امتحان کن. این بار منچ را با حال‌وهوای سه‌بعدی تجربه کن.</p>
+            <div class="hero-stats">
+              <div><strong>۱ تا ۴</strong><small>بازیکن</small></div>
+              <span class="stat-divider"></span>
+              <div><strong>آنلاین</strong><small>با کد دعوت</small></div>
+              <span class="stat-divider"></span>
+              <div><strong>رایگان</strong><small>برای بازی</small></div>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="art-glow"></div>
+            <div class="art-board">
+              <div class="art-track"></div>
+              <div class="art-center">✦</div>
+              <span class="art-token token-red"></span>
+              <span class="art-token token-green"></span>
+              <span class="art-token token-yellow"></span>
+              <span class="art-token token-blue"></span>
+              <span class="art-die">۶</span>
+            </div>
+            <div class="floating-chip chip-one">🎲 شانس با توئه</div>
+            <div class="floating-chip chip-two">🏆 وقت قهرمانیه</div>
+          </div>
+        </div>
+
+        <section class="mode-section">
+          <div class="section-heading">
+            <div><span class="section-kicker">انتخاب کن و شروع کن</span><h2>چطور بازی می‌کنی؟</h2></div>
+            <span class="section-note">یک حالت را انتخاب کن</span>
+          </div>
+          <div class="mode-grid">
+            <button class="mode-card solo-card" data-mode="solo" type="button">
+              <span class="mode-icon">🤖</span><span class="mode-card-title">تک‌نفره</span><span class="mode-card-desc">رقابت با ۳ ربات هوشمند</span><span class="mode-card-footer">شروع بازی <b>←</b></span>
+            </button>
+            <button class="mode-card" data-mode="local-2" type="button">
+              <span class="mode-icon">👥</span><span class="mode-card-title">۲ نفره</span><span class="mode-card-desc">دو بازیکن، یک دستگاه</span><span class="mode-card-footer">شروع بازی <b>←</b></span>
+            </button>
+            <button class="mode-card" data-mode="local-3" type="button">
+              <span class="mode-icon">🎯</span><span class="mode-card-title">۳ نفره</span><span class="mode-card-desc">رقابت سه‌جانبهٔ دوستانه</span><span class="mode-card-footer">شروع بازی <b>←</b></span>
+            </button>
+            <button class="mode-card" data-mode="local-4" type="button">
+              <span class="mode-icon">👑</span><span class="mode-card-title">۴ نفره</span><span class="mode-card-desc">هیجان کامل دورهمی</span><span class="mode-card-footer">شروع بازی <b>←</b></span>
+            </button>
+          </div>
+        </section>
+
+        <section class="online-section" id="onlineSection">
+          <div class="online-intro">
+            <div class="online-symbol"><span>⌁</span></div>
+            <div><span class="section-kicker">از هر جا کنار هم</span><h2>بازی آنلاین با دوستان</h2><p>اتاق بساز، کد را بفرست و دوستانت را به بازی دعوت کن.</p></div>
+          </div>
+          <div class="online-controls">
+            <label class="field-label" for="onlineName">نام بازیکن</label>
+            <input id="onlineName" maxlength="20" autocomplete="nickname" placeholder="مثلاً امیرحسین" value="بازیکن">
+            <label class="field-label" for="roomSize">ظرفیت اتاق</label>
+            <select id="roomSize"><option value="2">۲ نفره</option><option value="3">۳ نفره</option><option value="4" selected>۴ نفره</option></select>
+            <button id="createRoomBtn" class="primary-button" type="button"><span>＋</span> ساخت اتاق آنلاین</button>
+            <div class="join-divider"><span>یا با کد وارد شو</span></div>
+            <div class="join-row"><input id="joinCode" maxlength="6" placeholder="کد ۶ رقمی" autocomplete="off" inputmode="text"><button id="joinRoomBtn" class="secondary-button" type="button">ورود به اتاق</button></div>
+            <p class="online-hint" id="onlineHint">برای بازی آنلاین باید سرور بازی روی اینترنت فعال باشد.</p>
+          </div>
+        </section>
+        <footer class="home-footer"><span>منچ پلاس</span><span>ساخته‌شده برای لحظه‌های خوش</span><span>نسخهٔ ۱.۰</span></footer>
+      </section>
+
+      <section id="lobbyScreen" class="lobby-screen" hidden>
+        <button class="back-link" id="lobbyBackBtn" type="button">→ بازگشت</button>
+        <div class="lobby-card">
+          <div class="lobby-icon">✦</div>
+          <span class="section-kicker">اتاق اختصاصی شما</span>
+          <h1>دوستانت را دعوت کن</h1>
+          <p>کد زیر را برای دوستانت بفرست. وقتی حداقل دو نفر وارد شدند، میزبان می‌تواند بازی را شروع کند.</p>
+          <div class="room-code-box"><span id="roomCodeText">------</span><button id="copyCodeBtn" type="button" aria-label="کپی کد اتاق">▢</button></div>
+          <div class="lobby-player-list" id="lobbyPlayers"></div>
+          <div class="lobby-actions"><button id="startOnlineBtn" class="primary-button" type="button" disabled>شروع بازی</button><button id="cancelRoomBtn" class="secondary-button" type="button">خروج از اتاق</button></div>
+          <p id="lobbyMessage" class="lobby-message">در انتظار ورود بازیکنان...</p>
+        </div>
+      </section>
+
+      <section id="gameScreen" class="game-screen" hidden>
+        <div class="game-topline">
+          <button class="back-link" id="gameBackBtn" type="button">→ خروج از بازی</button>
+          <div class="game-title"><span class="mini-logo">۴</span><strong>میز منچ</strong><span id="gameRoomBadge" class="room-badge" hidden></span></div>
+          <button class="icon-button help-button" id="rulesBtn" type="button" title="قوانین بازی">؟</button>
+        </div>
+        <div class="game-layout">
+          <div class="board-column">
+            <div class="board-meta"><span class="live-dot"></span><span id="boardMetaText">بازی دوستانه</span><span class="board-meta-right" id="roundLabel">نوبت ۱</span></div>
+            <div class="board-stage">
+              <div class="board-shadow"></div>
+              <div class="board-tilt">
+                <svg id="gameBoard" viewBox="0 0 600 600" role="img" aria-label="صفحهٔ بازی منچ"></svg>
+              </div>
+            </div>
+            <div class="board-legend"><span><i class="legend-safe">★</i> خانهٔ امن</span><span><i class="legend-home">●</i> مسیر خانه</span><span><i class="legend-finish">✦</i> مقصد نهایی</span></div>
+          </div>
+          <aside class="game-sidebar">
+            <div class="turn-card" id="turnCard">
+              <div class="turn-card-top"><span class="turn-label">نوبت بازیکن</span><span class="turn-pulse"></span></div>
+              <div class="active-player-row"><span class="active-player-orb" id="activePlayerOrb"></span><div><strong id="activePlayerName">بازیکن ۱</strong><small id="activePlayerSub">مهره‌های خودت را حرکت بده</small></div></div>
+              <div class="turn-status" id="turnStatus">برای شروع، تاس را پرتاب کن.</div>
+              <div class="dice-area">
+                <button id="rollBtn" class="dice-button" type="button" aria-label="پرتاب تاس"><span class="dice-cube" id="diceCube"><b>?</b></span><span class="dice-button-label" id="rollLabel">پرتاب تاس</span></button>
+                <div class="dice-caption" id="diceCaption">با آوردن ۶ مهره وارد بازی می‌شود</div>
+              </div>
+            </div>
+            <div class="players-card"><div class="card-title-row"><strong>بازیکنان</strong><span id="playerCountLabel">۴ نفر</span></div><div id="playerList" class="player-list"></div></div>
+            <div class="event-card"><span class="event-icon">✧</span><div><strong>اتفاق آخر</strong><p id="lastEvent">بازی شروع شد.</p></div></div>
+            <button id="newGameBtn" class="outline-button" type="button">↻ بازی جدید</button>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modalLayer" class="modal-layer" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button id="modalCloseBtn" class="modal-close" type="button" aria-label="بستن">×</button>
+      <span class="modal-emblem" id="modalEmblem">✦</span>
+      <h2 id="modalTitle">قوانین بازی</h2>
+      <div id="modalBody" class="modal-body"></div>
+      <button id="modalActionBtn" class="primary-button modal-action" type="button">متوجه شدم</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="game-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
