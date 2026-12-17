@@ -45,7 +45,7 @@
             <div class="art-glow"></div>
             <div class="art-board">
               <div class="art-track"></div>
-              <div class="art-center">✦</div>
+              <div class="art-center">🎲</div>
               <span class="art-token token-red"></span>
               <span class="art-token token-green"></span>
               <span class="art-token token-yellow"></span>
@@ -94,7 +94,7 @@
             <p class="online-hint" id="onlineHint">برای بازی آنلاین باید سرور بازی روی اینترنت فعال باشد.</p>
           </div>
         </section>
-        <footer class="home-footer"><span>منچ پلاس</span><span>ساخته‌شده برای لحظه‌های خوش</span><span>نسخهٔ ۱.۰</span></footer>
+        <footer class="home-footer"><span>منچ پلاس</span><span>ساخته‌شده برای لحظه‌های خوش</span><span>نسخهٔ ۱.۱</span></footer>
       </section>
 
       <section id="lobbyScreen" class="lobby-screen" hidden>
@@ -124,19 +124,20 @@
               <div class="board-shadow"></div>
               <div class="board-tilt">
                 <svg id="gameBoard" viewBox="0 0 600 600" role="img" aria-label="صفحهٔ بازی منچ"></svg>
+                <button id="rollBtn" class="dice-button center-dice-button" type="button" aria-label="پرتاب تاس">
+                  <span class="dice-cube" id="diceCube"><b>?</b></span>
+                  <span class="sr-only" id="rollLabel">پرتاب تاس</span>
+                  <span class="sr-only" id="diceCaption">با آوردن ۶ مهره وارد بازی می‌شود</span>
+                </button>
               </div>
             </div>
-            <div class="board-legend"><span><i class="legend-home">●</i> مسیر خانه</span><span><i class="legend-finish">✦</i> مقصد نهایی</span><span>تمام خانه‌های مسیر قابل زدن هستند</span></div>
+            <div class="board-legend"><span><i class="legend-home">●</i> مسیر حرکت</span><span><i class="legend-finish">✦</i> چهار خانهٔ مقصد</span><span>هر خانهٔ مقصد فقط یک مهره می‌پذیرد</span></div>
           </div>
           <aside class="game-sidebar">
             <div class="turn-card" id="turnCard">
               <div class="turn-card-top"><span class="turn-label">نوبت بازیکن</span><span class="turn-pulse"></span></div>
               <div class="active-player-row"><span class="active-player-orb" id="activePlayerOrb"></span><div><strong id="activePlayerName">بازیکن ۱</strong><small id="activePlayerSub">مهره‌های خودت را حرکت بده</small></div></div>
               <div class="turn-status" id="turnStatus">برای شروع، تاس را پرتاب کن.</div>
-              <div class="dice-area">
-                <button id="rollBtn" class="dice-button" type="button" aria-label="پرتاب تاس"><span class="dice-cube" id="diceCube"><b>?</b></span><span class="dice-button-label" id="rollLabel">پرتاب تاس</span></button>
-                <div class="dice-caption" id="diceCaption">با آوردن ۶ مهره وارد بازی می‌شود</div>
-              </div>
             </div>
             <div class="players-card"><div class="card-title-row"><strong>بازیکنان</strong><span id="playerCountLabel">۴ نفر</span></div><div id="playerList" class="player-list"></div></div>
             <div class="event-card"><span class="event-icon">✧</span><div><strong>اتفاق آخر</strong><p id="lastEvent">بازی شروع شد.</p></div></div>

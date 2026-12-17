@@ -46,6 +46,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .connection-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(255,255,255,.055); border: 1px solid var(--line); border-radius: 30px; color: #bdc8e1; font-size: 11px; }
 .connection-pill i, .live-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(53,201,139,.12); }
 .connection-pill.offline i { background: var(--yellow); box-shadow: 0 0 0 4px rgba(255,198,75,.12); }
+.sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; white-space: nowrap !important; border: 0 !important; }
 .icon-button { border: 1px solid var(--line); background: rgba(255,255,255,.055); width: 38px; height: 38px; border-radius: 12px; cursor: pointer; color: #dce5ff; font-weight: 800; transition: .2s ease; }
 .icon-button:hover { background: rgba(255,255,255,.12); transform: translateY(-2px); }
 .hero-section { min-height: 380px; display: grid; grid-template-columns: 1fr .95fr; align-items: center; gap: 32px; padding: 40px 30px 32px; }
@@ -65,7 +66,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .art-glow { position: absolute; width: 320px; height: 220px; background: rgba(71,112,215,.3); filter: blur(65px); border-radius: 50%; }
 .art-board { position: relative; width: 250px; height: 250px; border-radius: 34px; transform: rotateX(54deg) rotateZ(-36deg); transform-style: preserve-3d; background: linear-gradient(145deg, #f8f2df, #d9d4c2); border: 8px solid #b6a987; box-shadow: 22px 35px 0 #756a54, 25px 48px 45px rgba(0,0,0,.45), inset 0 0 0 7px rgba(255,255,255,.65); }
 .art-track { position: absolute; inset: 45px; border: 17px solid rgba(49,67,103,.13); border-radius: 9px; box-shadow: inset 0 0 0 2px rgba(70,80,103,.12); }
-.art-center { position: absolute; width: 68px; height: 68px; left: 50%; top: 50%; transform: translate(-50%,-50%) translateZ(8px); display: grid; place-items: center; color: #fff2ca; font-size: 31px; border-radius: 18px; background: conic-gradient(var(--red) 0 25%,var(--green) 25% 50%,var(--yellow) 50% 75%,var(--blue) 75%); box-shadow: 0 10px 20px rgba(41,49,68,.25); }
+.art-center { position: absolute; width: 68px; height: 68px; left: 50%; top: 50%; transform: translate(-50%,-50%) translateZ(8px); display: grid; place-items: center; color: #33415e; font-size: 34px; border-radius: 18px; background: linear-gradient(145deg,#fffefa,#dbe4f3); box-shadow: 0 10px 0 #aab5c8, 0 10px 20px rgba(41,49,68,.25); }
 .art-token { position: absolute; width: 33px; height: 33px; border-radius: 50% 50% 45% 45%; box-shadow: 0 7px 0 rgba(0,0,0,.18), inset 0 4px 5px rgba(255,255,255,.7), inset 0 -6px 6px rgba(0,0,0,.18); transform: translateZ(18px); }
 .token-red { left: 29px; top: 28px; background: linear-gradient(145deg,#ff9eaa,#e73556); }
 .token-green { right: 29px; top: 28px; background: linear-gradient(145deg,#91f0c4,#179d69); }
@@ -159,6 +160,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #gameBoard .track-cell.start-yellow { fill: #ffe294; stroke: #d7a62e; }
 #gameBoard .track-cell.start-blue { fill: #a7c7ff; stroke: #497ad6; }
 #gameBoard .lane-cell { stroke-width: 1.5; }
+#gameBoard .goal-slot { stroke-width: 2.8; stroke-dasharray: 3 2; }
+#gameBoard .lane-entry { stroke-width: 1.8; }
 #gameBoard .lane-red { fill: #ff9aa6; stroke: #df536a; }
 #gameBoard .lane-green { fill: #91e6bd; stroke: #269e6c; }
 #gameBoard .lane-yellow { fill: #ffe294; stroke: #d5a12b; }
@@ -166,14 +169,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #gameBoard .camp-box { stroke-width: 3; filter: drop-shadow(0 5px 5px rgba(0,0,0,.12)); }
 #gameBoard .camp-inner { fill: rgba(17,26,48,.13); stroke: rgba(255,255,255,.33); stroke-width: 2; }
 #gameBoard .camp-slot { fill: rgba(255,255,255,.86); stroke: rgba(65,70,88,.19); stroke-width: 2.2; }
-#gameBoard .center-base { fill: #f5eddb; stroke: #b7aa8f; stroke-width: 2; }
+#gameBoard .dice-pad { fill: #e8dfcb; stroke: #b7aa8f; stroke-width: 3; filter: drop-shadow(0 5px 6px rgba(52,45,33,.2)); }
+#gameBoard .dice-pad-inner { fill: #d7cdb7; stroke: rgba(255,255,255,.86); stroke-width: 2; }
 #gameBoard .camp-title { fill: rgba(255,255,255,.96); font: 900 13px Vazirmatn,Tahoma,sans-serif; text-anchor: middle; }
 #gameBoard .token { cursor: default; filter: url(#tokenShadow); transition: transform .2s; }
 #gameBoard .token.movable { cursor: pointer; animation: tokenPulse 1.2s ease-in-out infinite; }
 #gameBoard .token.movable:hover { filter: url(#tokenGlow); }
 #gameBoard .token-number { fill: #fff; font: 800 10px Vazirmatn,Tahoma,sans-serif; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
-#gameBoard .finish-center { fill: #fff6df; stroke: #bcae8c; stroke-width: 4; }
-#gameBoard .finish-mark { fill: #9b8354; font: 900 29px sans-serif; text-anchor: middle; dominant-baseline: middle; }
 #gameBoard .movable-ring { fill: none; stroke: #fff; stroke-width: 2.6; stroke-dasharray: 4 3; opacity: .95; }
 @keyframes tokenPulse { 0%,100% { opacity: 1; } 50% { opacity: .72; } }
 .board-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 19px; color: #8796b7; font-size: 9px; margin: -2px 0 0; }
@@ -193,15 +195,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .active-player-row strong { font-size: 14px; }
 .active-player-row small { font-size: 9px; color: #8191b2; margin-top: 2px; }
 .turn-status { padding: 9px 10px; border-radius: 9px; background: rgba(255,255,255,.045); color: #bec9df; font-size: 10px; line-height: 1.7; text-align: center; }
-.dice-area { display: flex; flex-direction: column; align-items: center; padding: 18px 0 3px; }
 .dice-button { display: flex; flex-direction: column; align-items: center; gap: 10px; background: transparent; border: 0; cursor: pointer; }
 .dice-button:disabled { cursor: not-allowed; opacity: .55; }
+.center-dice-button { position: absolute; z-index: 8; left: 50%; top: 50%; width: 52px; height: 52px; justify-content: center; transform: translate(-50%,-50%); gap: 0; padding: 0; border-radius: 14px; background: transparent; }
+.center-dice-button:hover:not(:disabled) { transform: translate(-50%,-53%); }
+.center-dice-button .dice-cube { width: 48px; height: 48px; border-radius: 13px; font-size: 28px; box-shadow: 0 6px 0 #aab5c8, 0 10px 13px rgba(0,0,0,.24), inset 0 3px 5px #fff; }
 .dice-cube { width: 76px; height: 76px; border-radius: 19px; display: grid; place-items: center; color: #33415e; font-size: 40px; font-weight: 900; background: linear-gradient(145deg,#fffefa,#dbe4f3); border: 1px solid rgba(255,255,255,.8); box-shadow: 0 10px 0 #aab5c8, 0 18px 25px rgba(0,0,0,.28), inset 0 3px 5px #fff; transform: rotate(-5deg); transition: .2s; }
 .dice-button:hover:not(:disabled) .dice-cube { transform: translateY(-4px) rotate(3deg); box-shadow: 0 14px 0 #aab5c8, 0 22px 28px rgba(0,0,0,.28), inset 0 3px 5px #fff; }
 .dice-cube.rolling { animation: diceRoll .55s ease; }
 @keyframes diceRoll { 0% { transform: rotate(-5deg) scale(1); } 25% { transform: rotate(85deg) scale(1.12); } 60% { transform: rotate(205deg) scale(.93); } 100% { transform: rotate(355deg) scale(1); } }
-.dice-button-label { color: var(--gold); font-size: 11px; font-weight: 900; }
-.dice-caption { color: #7888a9; font-size: 9px; margin-top: 5px; }
 .players-card { padding: 14px 15px; }
 .card-title-row strong { font-size: 12px; }
 .card-title-row span { color: #8191b2; font-size: 9px; }
@@ -286,11 +288,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .turn-card-top { grid-column: 1 / -1; }
   .active-player-row { margin: 9px 0 7px; }
   .turn-status { margin-top: 0; }
-  .dice-area { grid-column: 2; grid-row: 2 / span 2; padding: 0; }
-  .dice-cube { width: 58px; height: 58px; border-radius: 14px; font-size: 30px; box-shadow: 0 7px 0 #aab5c8, 0 12px 15px rgba(0,0,0,.23), inset 0 3px 5px #fff; }
-  .dice-button { gap: 6px; }
-  .dice-button-label { font-size: 9px; }
-  .dice-caption { font-size: 7px; max-width: 95px; text-align: center; }
+  .center-dice-button { width: 48px; height: 48px; }
+  .center-dice-button .dice-cube { width: 44px; height: 44px; border-radius: 12px; font-size: 25px; }
   .players-card { grid-column: 1 / -1; }
   .player-list { grid-template-columns: 1fr 1fr; }
   .event-card { grid-column: 1 / -1; }

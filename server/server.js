@@ -18,7 +18,7 @@ app.disable('x-powered-by');
 app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'mench-plus', rooms: rooms.size }));
 app.get('/api/status', (_req, res) => {
-  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.0.0' });
+  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.1.0' });
 });
 
 function send(socket, type, data = {}) {
@@ -59,12 +59,22 @@ function roomSnapshot(room) {
   };
 }
 
+function syncConnectionFlags(room) {
+  if (!room.state) return;
+  room.state.players.forEach(statePlayer => {
+    const roomPlayer = room.players.find(item => item.id === statePlayer.id);
+    statePlayer.connected = Boolean(roomPlayer?.socket && roomPlayer.socket.readyState === WebSocket.OPEN);
+  });
+}
+
 function broadcastRoom(room) {
+  syncConnectionFlags(room);
   const snapshot = roomSnapshot(room);
   room.players.forEach(player => send(player.socket, 'room', { room: snapshot }));
 }
 
 function broadcastState(room, type = 'state') {
+  syncConnectionFlags(room);
   const snapshot = roomSnapshot(room);
   room.players.forEach(player => send(player.socket, type, { state: room.state, room: snapshot }));
 }
@@ -198,24 +208,6 @@ function moveToken(socket, message) {
   broadcastState(room);
 }
 
-function scheduleDisconnectedTurn(room, playerId) {
-  if (!room.started || !room.state) return;
-  const current = room.state.players[room.state.currentPlayer];
-  if (!current || current.id !== playerId) return;
-  const code = room.code;
-  setTimeout(() => {
-    const liveRoom = rooms.get(code);
-    if (!liveRoom || !liveRoom.started || !liveRoom.state) return;
-    const livePlayer = liveRoom.players.find(item => item.id === playerId);
-    const liveCurrent = liveRoom.state.players[liveRoom.state.currentPlayer];
-    if (livePlayer && livePlayer.socket && livePlayer.socket.readyState === WebSocket.OPEN) return;
-    if (!liveCurrent || liveCurrent.id !== playerId) return;
-    liveRoom.state = Engine.skipTurn(liveRoom.state, `${livePlayer?.name || 'بازیکن'} پس از قطع اتصال، نوبتش را از دست داد.`);
-    liveRoom.lastActivity = Date.now();
-    broadcastState(liveRoom);
-  }, 15000).unref();
-}
-
 function leaveRoom(socket) {
   const session = getSession(socket);
   if (!session) {
@@ -229,7 +221,6 @@ function leaveRoom(socket) {
     if (player.socket === socket) player.socket = null;
     room.lastActivity = Date.now();
     broadcastRoom(room);
-    scheduleDisconnectedTurn(room, player.id);
   } else {
     room.players = room.players.filter(item => item.id !== player.id);
     if (room.players.length === 0) rooms.delete(room.code);
@@ -274,16 +265,15 @@ wss.on('connection', socket => {
     if (player.socket === socket) player.socket = null;
     room.lastActivity = Date.now();
     broadcastRoom(room);
-    scheduleDisconnectedTurn(room, player.id);
   });
 });
 
-// Remove abandoned rooms after 30 minutes. Active rooms are retained to allow reconnects.
+// Keep abandoned rooms for two hours so players can recover a match after a longer connection loss.
 setInterval(() => {
   const now = Date.now();
   for (const [code, room] of rooms.entries()) {
     const hasConnectedPlayer = room.players.some(player => player.socket && player.socket.readyState === WebSocket.OPEN);
-    if (!hasConnectedPlayer && now - room.lastActivity > 30 * 60 * 1000) rooms.delete(code);
+    if (!hasConnectedPlayer && now - room.lastActivity > 2 * 60 * 60 * 1000) rooms.delete(code);
   }
 }, 5 * 60 * 1000).unref();
 

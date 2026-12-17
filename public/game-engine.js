@@ -12,7 +12,9 @@
     { id: 'blue', name: 'آبی', hex: '#5995ff' }
   ];
   const START_INDEX = [0, 13, 26, 39];
-  const FINISH_PROGRESS = 58;
+  // Progress 53 is the entrance cell; progress 54..57 are four goal slots filled in order toward the center.
+  const GOAL_START_PROGRESS = 54;
+  const FINISH_PROGRESS = 57;
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -49,14 +51,29 @@
     return (START_INDEX[playerIndex] + progress - 1) % 52;
   }
 
+  function isGoalProgress(progress) {
+    return Number.isInteger(progress) && progress >= GOAL_START_PROGRESS && progress <= FINISH_PROGRESS;
+  }
+
   function getMovableTokens(state, playerIndex = state.currentPlayer, die = state.dice) {
     if (!state || state.status !== 'playing' || die == null) return [];
     const pieces = state.tokens[playerIndex] || [];
     const movable = [];
     pieces.forEach((progress, tokenIndex) => {
-      if (progress === FINISH_PROGRESS) return;
-      if (progress === 0 && die === 6) movable.push(tokenIndex);
-      else if (progress > 0 && progress + die <= FINISH_PROGRESS) movable.push(tokenIndex);
+      // A token parked in one of the four goal circles cannot move again.
+      if (isGoalProgress(progress)) return;
+      if (progress === 0) {
+        if (die === 6) movable.push(tokenIndex);
+        return;
+      }
+      const target = progress + die;
+      if (progress > 0 && target <= FINISH_PROGRESS) {
+        // Fill the four goal circles in order from the entry toward the center.
+        // A token may not jump over the next empty goal circle.
+        const nextGoal = [54, 55, 56, 57].find(goal => !pieces.some((other, otherIndex) => otherIndex !== tokenIndex && other === goal));
+        const skipsNextGoal = target >= GOAL_START_PROGRESS && target !== nextGoal;
+        if (!skipsNextGoal) movable.push(tokenIndex);
+      }
     });
     return movable;
   }
@@ -109,17 +126,6 @@
   }
 
 
-  function skipTurn(state, reason) {
-    const next = clone(state);
-    if (next.status !== 'playing') return next;
-    const playerName = next.players[next.currentPlayer]?.name || 'بازیکن';
-    next.dice = null;
-    next.consecutiveSixes = 0;
-    next.lastEvent = reason || `${playerName} نوبتش را از دست داد.`;
-    nextPlayer(next);
-    return next;
-  }
-
   function move(state, tokenIndex) {
     const next = clone(state);
     if (next.status !== 'playing' || next.dice == null) return next;
@@ -132,10 +138,9 @@
     next.tokens[playerIndex][tokenIndex] = newProgress;
 
     let captured = false;
-    let finished = false;
-    if (newProgress >= FINISH_PROGRESS) {
-      finished = true;
-      next.lastEvent = `${next.players[playerIndex].name} یک مهره را به خانه رساند!`;
+    const finished = isGoalProgress(newProgress);
+    if (finished) {
+      next.lastEvent = `${next.players[playerIndex].name} یک مهره را در یکی از خانه‌های مقصد قرار داد!`;
     } else {
       const landedOn = trackIndex(playerIndex, newProgress);
       if (landedOn !== null) {
@@ -153,7 +158,7 @@
       else next.lastEvent = `${next.players[playerIndex].name} مهرهٔ ${tokenIndex + 1} را حرکت داد.`;
     }
 
-    const allFinished = next.tokens[playerIndex].every(progress => progress === FINISH_PROGRESS);
+    const allFinished = next.tokens[playerIndex].every(isGoalProgress);
     if (allFinished) {
       next.status = 'finished';
       next.winner = playerIndex;
@@ -187,12 +192,13 @@
     COLORS,
     START_INDEX,
     FINISH_PROGRESS,
+    GOAL_START_PROGRESS,
+    isGoalProgress,
     createGame,
     roll,
     move,
     getMovableTokens,
     resolveNoMoves,
-    skipTurn,
     getTrackPosition,
     getPlayerColor
   };

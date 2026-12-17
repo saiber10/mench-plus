@@ -30,12 +30,6 @@
     [[428, 428], [520, 428], [428, 520], [520, 520]],
     [[80, 428], [172, 428], [80, 520], [172, 520]]
   ];
-  const FINISH_POINTS = [
-    [[250, 284], [266, 284], [250, 300], [266, 300]],
-    [[284, 250], [300, 250], [284, 266], [300, 266]],
-    [[316, 284], [332, 284], [316, 300], [332, 300]],
-    [[284, 316], [300, 316], [284, 332], [300, 332]]
-  ];
   const START_CLASS = ['start-red', 'start-green', 'start-yellow', 'start-blue'];
   const LANE_CLASS = ['lane-red', 'lane-green', 'lane-yellow', 'lane-blue'];
   const DIE_DIGITS = ['۱', '۲', '۳', '۴', '۵', '۶'];
@@ -76,7 +70,10 @@
       return svgCell(row, col, className);
     }).join('');
 
-    const lanes = HOME_LANES.map((lane, playerIndex) => lane.map(([row, col]) => svgCell(row, col, `lane-cell ${LANE_CLASS[playerIndex]}`)).join('')).join('');
+    const lanes = HOME_LANES.map((lane, playerIndex) => lane.map(([row, col], laneIndex) => {
+      const targetClass = laneIndex > 0 ? ' goal-slot' : ' lane-entry';
+      return svgCell(row, col, `lane-cell ${LANE_CLASS[playerIndex]}${targetClass}`);
+    }).join('')).join('');
     const camps = [
       { x: 18, y: 18, color: '#ff596d', label: 'قرمز', positions: SPAWN_POINTS[0] },
       { x: 342, y: 18, color: '#35c98b', label: 'سبز', positions: SPAWN_POINTS[1] },
@@ -105,15 +102,10 @@
     <rect class="board-base" x="8" y="8" width="584" height="584" rx="25" />
     <rect x="14" y="14" width="572" height="572" rx="21" fill="none" stroke="rgba(125,110,81,.32)" stroke-width="2" />
     ${campMarkup}
-    <rect class="center-base" x="234" y="234" width="108" height="108" rx="8" />
     ${trackCells}
     ${lanes}
-    <path d="M234 234 L288 288 L234 342 Z" fill="#ff596d" opacity=".92" />
-    <path d="M234 234 L342 234 L288 288 Z" fill="#35c98b" opacity=".92" />
-    <path d="M342 234 L342 342 L288 288 Z" fill="#ffc64b" opacity=".94" />
-    <path d="M234 342 L342 342 L288 288 Z" fill="#5995ff" opacity=".94" />
-    <path d="M300 289 L311 300 L300 311 L289 300 Z" fill="#fff7e5" stroke="#b6a987" stroke-width="1.4" opacity=".96" />
-    <circle class="finish-center" cx="300" cy="300" r="7" />`;
+    <circle class="dice-pad" cx="300" cy="300" r="32" />
+    <circle class="dice-pad-inner" cx="300" cy="300" r="25" />`;
   }
 
   function tokenPosition(playerIndex, tokenIndex, progress) {
@@ -127,7 +119,7 @@
       const [row, col] = HOME_LANES[playerIndex][progress - 53];
       return [OFFSET + col * CELL + CELL / 2, OFFSET + row * CELL + CELL / 2];
     }
-    return FINISH_POINTS[playerIndex][tokenIndex];
+    return SPAWN_POINTS[playerIndex][tokenIndex];
   }
 
   function tokenMarkup(playerIndex, tokenIndex, x, y, isMovable) {
@@ -173,19 +165,20 @@
     const color = colorByIndex(colorIndex);
     $('#activePlayerOrb').style.background = `linear-gradient(145deg, ${lighten(color.hex)}, ${color.hex})`;
     $('#activePlayerName').textContent = current?.name || 'بازیکن';
-    $('#activePlayerSub').textContent = current?.isAI ? 'هوش مصنوعی در حال بازی است' : (isOnline ? (current?.id === myPlayerId ? 'نوبت شماست' : 'در انتظار حرکت حریف') : 'مهره‌های خودت را حرکت بده');
+    $('#activePlayerSub').textContent = current?.isAI ? 'هوش مصنوعی در حال بازی است' : (isOnline ? (current?.connected === false ? 'اتصال قطع شده؛ نوبت محفوظ است' : (current?.id === myPlayerId ? 'نوبت شماست' : 'در انتظار حرکت حریف')) : 'مهره‌های خودت را حرکت بده');
     const canControl = isOnline ? current?.id === myPlayerId : !current?.isAI;
     const legal = gameState.dice == null ? [] : Engine.getMovableTokens(gameState);
     const rollButton = $('#rollBtn');
     const canRoll = gameState.status === 'playing' && gameState.dice === null && canControl;
     rollButton.disabled = !canRoll;
     $('#rollLabel').textContent = gameState.dice !== null ? 'انتخاب مهره' : (canControl ? 'پرتاب تاس' : 'منتظر نوبت');
+    rollButton.setAttribute('aria-label', $('#rollLabel').textContent);
     $('#diceCaption').textContent = gameState.dice !== null
       ? (legal.length ? `${faNumber(legal.length)} مهره امکان حرکت دارد` : 'حرکتی وجود ندارد')
       : (canControl ? 'با آوردن ۶ مهره وارد بازی می‌شود' : 'نوبت بازیکن دیگر است');
     const status = $('#turnStatus');
     if (gameState.status === 'finished') status.textContent = 'بازی به پایان رسید.';
-    else if (!canControl) status.textContent = current?.isAI ? 'ربات در حال تصمیم‌گیری است...' : 'حرکت بازیکن دیگر';
+    else if (!canControl) status.textContent = current?.isAI ? 'ربات در حال تصمیم‌گیری است...' : (current?.connected === false ? 'اتصال این بازیکن قطع شده؛ بازی برای بازگشتش متوقف می‌ماند.' : 'حرکت بازیکن دیگر');
     else if (gameState.dice !== null && legal.length) status.textContent = 'یکی از مهره‌های روشن‌شده را انتخاب کن.';
     else if (gameState.dice !== null) status.textContent = 'مهره‌ای برای حرکت نداری.';
     else status.textContent = 'برای شروع نوبت، تاس را پرتاب کن.';
@@ -225,7 +218,7 @@
     if (gameState.status === 'finished' && lastShownWinner !== gameState.winner) {
       lastShownWinner = gameState.winner;
       const winner = gameState.players[gameState.winner];
-      showModal('🏆', 'قهرمان بازی!', `<p><strong>${escapeHtml(winner.name)}</strong> همهٔ مهره‌هایش را به مقصد رساند و برنده شد.</p>`, 'بازگشت به منو', returnHome);
+      showModal('🏆', 'قهرمان بازی!', `<p><strong>${escapeHtml(winner.name)}</strong> هر چهار خانهٔ مقصد رنگی را با مهره‌هایش پر کرد و برنده شد.</p>`, 'بازگشت به منو', returnHome);
     }
   }
 
@@ -337,6 +330,9 @@
 
   function handleServerMessage(message) {
     if (message.type === 'error') {
+      if (message.message === 'اتاقی با این کد پیدا نشد.') {
+        try { localStorage.removeItem('ludoSession'); } catch { /* storage is optional */ }
+      }
       showToast(message.message || 'خطایی رخ داد.');
       $('#onlineHint').textContent = message.message || 'خطایی رخ داد.';
       $('#lobbyMessage').textContent = message.message || 'خطایی رخ داد.';
@@ -349,7 +345,8 @@
       myPlayerId = message.playerId;
       roomData = message.room;
       isHost = message.isHost === true;
-      try { localStorage.setItem('ludoSession', JSON.stringify({ code: roomData.code, playerId: myPlayerId })); } catch { /* storage is optional */ }
+      const savedName = ($('#onlineName').value || 'بازیکن').trim().slice(0, 20) || 'بازیکن';
+      try { localStorage.setItem('ludoSession', JSON.stringify({ code: roomData.code, playerId: myPlayerId, name: savedName })); } catch { /* storage is optional */ }
       $('#createRoomBtn').disabled = false;
       $('#joinRoomBtn').disabled = false;
       showScreen('lobby');
@@ -360,6 +357,13 @@
       roomData = message.room;
       isHost = roomData?.hostId === myPlayerId;
       renderLobby();
+      if (gameState && Array.isArray(roomData?.players)) {
+        gameState.players.forEach(statePlayer => {
+          const roomPlayer = roomData.players.find(item => item.id === statePlayer.id);
+          if (roomPlayer) statePlayer.connected = roomPlayer.connected;
+        });
+        renderGame();
+      }
       return;
     }
     if (message.type === 'game') {
@@ -402,7 +406,7 @@
       const saved = JSON.parse(localStorage.getItem('ludoSession') || 'null');
       if (saved && saved.code === code) savedPlayerId = String(saved.playerId || '');
     } catch { /* ignore malformed local session */ }
-    connectForRoom({ type: 'join', name, code, playerId: savedPlayerId });
+    connectForRoom({ type: savedPlayerId ? 'reconnect' : 'join', name, code, playerId: savedPlayerId });
   }
 
   function renderLobby() {
@@ -555,7 +559,7 @@
       const oldProgress = gameState.tokens[playerIndex][tokenIndex];
       const newProgress = oldProgress === 0 ? 1 : oldProgress + die;
       let score = newProgress * 2 + (oldProgress === 0 ? 15 : 0);
-      if (newProgress === Engine.FINISH_PROGRESS) score += 140;
+      if (Engine.isGoalProgress(newProgress)) score += 140;
       if (newProgress > 0 && newProgress <= 52) {
         const target = Engine.getTrackPosition(playerIndex, newProgress);
         gameState.tokens.forEach((otherTokens, otherPlayer) => {
@@ -630,11 +634,11 @@
   function showRules() {
     const body = `<ul>
       <li>برای خارج کردن هر مهره از خانه باید عدد ۶ بیاوری.</li>
-      <li>مهره‌ها در مسیر حرکت می‌کنند و برای رسیدن به مقصد باید عدد دقیق بیاوری.</li>
+      <li>مهره‌ها پس از یک دور حرکت وارد مسیر رنگی خودشان می‌شوند.</li>
+      <li>چهار دایرهٔ رنگیِ نزدیک مرکز، خانه‌های مقصد هستند؛ آن‌ها باید به‌ترتیب از بیرون به سمت مرکز و با عدد دقیق پر شوند.</li>
+      <li>هر خانهٔ مقصد فقط یک مهره جا دارد و مهره‌ای که به مقصد برسد دیگر حرکت نمی‌کند.</li>
       <li>هیچ خانهٔ امنی وجود ندارد؛ اگر روی هر خانهٔ مسیر حریف فرود بیایی، مهرهٔ او به خانه برمی‌گردد.</li>
-      <li>با آوردن ۶، زدن مهرهٔ حریف یا رساندن مهره به مقصد، یک نوبت اضافه می‌گیری.</li>
-      <li>اگر سه بار پشت سر هم ۶ بیاوری، نوبتت از دست می‌رود.</li>
-      <li>هر بازیکنی که هر چهار مهره را به مقصد برساند، برنده است.</li>
+      <li>هر بازیکنی که هر چهار خانهٔ مقصد رنگی را با چهار مهره‌اش پر کند، برنده است.</li>
     </ul>`;
     showModal('📜', 'قوانین بازی', body, 'شروع کنیم', closeModal);
     // The modal action handler closes the dialog; keep the game screen visible.
@@ -687,6 +691,18 @@
     if (wsUrl) {
       updateConnectionLabel(true, 'آمادهٔ آنلاین');
       $('#onlineHint').textContent = 'اتصال آنلاین آماده است؛ اتاق بساز یا با کد وارد شو.';
+      // A refresh should return this browser to its existing lobby or running match.
+      try {
+        const saved = JSON.parse(localStorage.getItem('ludoSession') || 'null');
+        if (saved?.code && saved?.playerId) {
+          if (saved.name) $('#onlineName').value = saved.name;
+          $('#joinCode').value = saved.code;
+          $('#onlineHint').textContent = `در حال بازگشت به بازی ${saved.code}...`;
+          connectForRoom({ type: 'reconnect', code: saved.code, playerId: saved.playerId, name: saved.name || 'بازیکن' });
+        }
+      } catch {
+        try { localStorage.removeItem('ludoSession'); } catch { /* storage is optional */ }
+      }
     } else {
       updateConnectionLabel(false, 'بازی آفلاین');
       $('#onlineHint').textContent = 'بازی آفلاین آماده است. برای آنلاین شدن، آدرس سرور را در config.js وارد کن.';
