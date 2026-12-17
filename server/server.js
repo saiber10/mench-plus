@@ -15,20 +15,33 @@ const rooms = new Map();
 const socketSessions = new Map();
 
 app.disable('x-powered-by');
-app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
+app.use(express.static(path.join(__dirname, '..', 'public'), {
+  extensions: ['html'],
+  setHeaders(res, filePath) {
+    if (/\.(html|js|css)$/.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+  }
+}));
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'mench-plus', rooms: rooms.size }));
 app.get('/api/status', (_req, res) => {
-  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.1.0' });
+  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.2.0' });
 });
 
 function send(socket, type, data = {}) {
   if (socket && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({ type, ...data }));
+    try {
+      socket.send(JSON.stringify({ type, ...data }));
+    } catch {
+      try { socket.terminate(); } catch { /* socket already closed */ }
+    }
   }
 }
 
-function sendError(socket, message) {
-  send(socket, 'error', { message });
+function sendError(socket, message, extra = {}) {
+  send(socket, 'error', { message, ...extra });
 }
 
 function makeCode() {
@@ -181,8 +194,9 @@ function rollDice(socket) {
   const { room, player } = session;
   if (!room.started || !room.state) return sendError(socket, 'بازی هنوز شروع نشده است.');
   const current = room.state.players[room.state.currentPlayer];
-  if (!current || current.id !== player.id) return sendError(socket, 'الان نوبت شما نیست.');
-  if (room.state.dice !== null) return sendError(socket, 'ابتدا مهرهٔ قابل حرکت را انتخاب کن.');
+  const authoritative = { state: room.state, room: roomSnapshot(room) };
+  if (!current || current.id !== player.id) return sendError(socket, 'الان نوبت شما نیست.', authoritative);
+  if (room.state.dice !== null) return sendError(socket, 'ابتدا مهرهٔ قابل حرکت را انتخاب کن.', authoritative);
 
   room.state = Engine.roll(room.state);
   if (room.state.dice !== null && Engine.getMovableTokens(room.state).length === 0) {
@@ -198,10 +212,11 @@ function moveToken(socket, message) {
   const { room, player } = session;
   if (!room.started || !room.state) return sendError(socket, 'بازی هنوز شروع نشده است.');
   const current = room.state.players[room.state.currentPlayer];
-  if (!current || current.id !== player.id) return sendError(socket, 'الان نوبت شما نیست.');
+  const authoritative = { state: room.state, room: roomSnapshot(room) };
+  if (!current || current.id !== player.id) return sendError(socket, 'الان نوبت شما نیست.', authoritative);
   const tokenIndex = Number(message.tokenIndex);
   if (!Number.isInteger(tokenIndex) || !Engine.getMovableTokens(room.state).includes(tokenIndex)) {
-    return sendError(socket, 'این مهره امکان حرکت ندارد.');
+    return sendError(socket, 'این مهره امکان حرکت ندارد.', authoritative);
   }
   room.state = Engine.move(room.state, tokenIndex);
   room.lastActivity = Date.now();
@@ -234,6 +249,9 @@ function leaveRoom(socket) {
 }
 
 wss.on('connection', socket => {
+  socket.isAlive = true;
+  socket.on('pong', () => { socket.isAlive = true; });
+  socket.on('error', error => { console.warn('WebSocket error:', error.message); });
   socket.on('message', raw => {
     let message;
     try { message = JSON.parse(raw.toString()); }
@@ -242,6 +260,7 @@ wss.on('connection', socket => {
 
     try {
       switch (message.type) {
+        case 'heartbeat': return send(socket, 'heartbeat', { at: Date.now() });
         case 'create': return createRoom(socket, message);
         case 'join': return joinRoom(socket, message);
         case 'reconnect': return reconnect(socket, message);
@@ -267,6 +286,19 @@ wss.on('connection', socket => {
     broadcastRoom(room);
   });
 });
+
+// Detect half-open connections (for example, Wi-Fi loss without a clean close event).
+const websocketHeartbeat = setInterval(() => {
+  for (const socket of wss.clients) {
+    if (socket.isAlive === false) {
+      socket.terminate();
+      continue;
+    }
+    socket.isAlive = false;
+    try { socket.ping(); } catch { socket.terminate(); }
+  }
+}, 25000);
+websocketHeartbeat.unref();
 
 // Keep abandoned rooms for two hours so players can recover a match after a longer connection loss.
 setInterval(() => {

@@ -12,9 +12,10 @@
     { id: 'blue', name: 'آبی', hex: '#5995ff' }
   ];
   const START_INDEX = [0, 13, 26, 39];
-  // Progress 53 is the entrance cell; progress 54..57 are four goal slots filled in order toward the center.
-  const GOAL_START_PROGRESS = 54;
-  const FINISH_PROGRESS = 57;
+  // Progress 53..56 are exactly four final goal slots, filled in order toward the center.
+  const GOAL_START_PROGRESS = 53;
+  const FINISH_PROGRESS = 56;
+  const GOAL_SLOT_COUNT = 4;
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -68,9 +69,9 @@
       }
       const target = progress + die;
       if (progress > 0 && target <= FINISH_PROGRESS) {
-        // Fill the four goal circles in order from the entry toward the center.
+        // Fill the four goal circles in order from the outer lane toward the center.
         // A token may not jump over the next empty goal circle.
-        const nextGoal = [54, 55, 56, 57].find(goal => !pieces.some((other, otherIndex) => otherIndex !== tokenIndex && other === goal));
+        const nextGoal = [53, 54, 55, 56].find(goal => !pieces.some((other, otherIndex) => otherIndex !== tokenIndex && other === goal));
         const skipsNextGoal = target >= GOAL_START_PROGRESS && target !== nextGoal;
         if (!skipsNextGoal) movable.push(tokenIndex);
       }
@@ -193,6 +194,7 @@
     START_INDEX,
     FINISH_PROGRESS,
     GOAL_START_PROGRESS,
+    GOAL_SLOT_COUNT,
     isGoalProgress,
     createGame,
     roll,

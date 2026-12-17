@@ -19,10 +19,10 @@
     [8, 5], [8, 4], [8, 3], [8, 2], [8, 1], [7, 1]
   ];
   const HOME_LANES = [
-    [[7, 2], [7, 3], [7, 4], [7, 5], [7, 6]],
-    [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7]],
-    [[7, 12], [7, 11], [7, 10], [7, 9], [7, 8]],
-    [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]]
+    [[7, 2], [7, 3], [7, 4], [7, 5]],
+    [[1, 7], [2, 7], [3, 7], [4, 7]],
+    [[7, 12], [7, 11], [7, 10], [7, 9]],
+    [[13, 7], [12, 7], [11, 7], [10, 7]]
   ];
   const SPAWN_POINTS = [
     [[80, 80], [172, 80], [80, 172], [172, 172]],
@@ -37,6 +37,7 @@
   let gameState = null;
   let isOnline = false;
   let onlineSocket = null;
+  let onlineSessionReady = false;
   let roomData = null;
   let myPlayerId = null;
   let isHost = false;
@@ -46,6 +47,10 @@
   let lastShownWinner = null;
   let pendingOnlineRequest = null;
   let leaveTimer = null;
+  let reconnectTimer = null;
+  let heartbeatTimer = null;
+  let reconnectAttempts = 0;
+  let reconnectNoticeShown = false;
 
   function faNumber(value) {
     return String(value).replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
@@ -71,8 +76,7 @@
     }).join('');
 
     const lanes = HOME_LANES.map((lane, playerIndex) => lane.map(([row, col], laneIndex) => {
-      const targetClass = laneIndex > 0 ? ' goal-slot' : ' lane-entry';
-      return svgCell(row, col, `lane-cell ${LANE_CLASS[playerIndex]}${targetClass}`);
+      return svgCell(row, col, `lane-cell ${LANE_CLASS[playerIndex]} goal-slot`);
     }).join('')).join('');
     const camps = [
       { x: 18, y: 18, color: '#ff596d', label: 'قرمز', positions: SPAWN_POINTS[0] },
@@ -115,7 +119,7 @@
       const [row, col] = TRACK[trackIndex];
       return [OFFSET + col * CELL + CELL / 2, OFFSET + row * CELL + CELL / 2];
     }
-    if (progress >= 53 && progress <= 57) {
+    if (progress >= 53 && progress <= 56) {
       const [row, col] = HOME_LANES[playerIndex][progress - 53];
       return [OFFSET + col * CELL + CELL / 2, OFFSET + row * CELL + CELL / 2];
     }
@@ -139,7 +143,8 @@
     const board = $('#gameBoard');
     if (!board || !gameState) return;
     const movable = gameState.dice === null ? [] : Engine.getMovableTokens(gameState);
-    const canControl = isOnline ? gameState.players[gameState.currentPlayer]?.id === myPlayerId : !gameState.players[gameState.currentPlayer]?.isAI;
+    const ownsTurn = isOnline ? gameState.players[gameState.currentPlayer]?.id === myPlayerId : !gameState.players[gameState.currentPlayer]?.isAI;
+    const canControl = isOnline ? ownsTurn && onlineSessionReady && onlineSocket?.readyState === WebSocket.OPEN : ownsTurn;
     const movableSet = new Set(canControl ? movable : []);
     const items = [];
     const occupied = new Map();
@@ -166,19 +171,21 @@
     $('#activePlayerOrb').style.background = `linear-gradient(145deg, ${lighten(color.hex)}, ${color.hex})`;
     $('#activePlayerName').textContent = current?.name || 'بازیکن';
     $('#activePlayerSub').textContent = current?.isAI ? 'هوش مصنوعی در حال بازی است' : (isOnline ? (current?.connected === false ? 'اتصال قطع شده؛ نوبت محفوظ است' : (current?.id === myPlayerId ? 'نوبت شماست' : 'در انتظار حرکت حریف')) : 'مهره‌های خودت را حرکت بده');
-    const canControl = isOnline ? current?.id === myPlayerId : !current?.isAI;
+    const ownsTurn = isOnline ? current?.id === myPlayerId : !current?.isAI;
+    const onlineReady = !isOnline || (onlineSessionReady && onlineSocket?.readyState === WebSocket.OPEN);
+    const canControl = ownsTurn && onlineReady;
     const legal = gameState.dice == null ? [] : Engine.getMovableTokens(gameState);
     const rollButton = $('#rollBtn');
     const canRoll = gameState.status === 'playing' && gameState.dice === null && canControl;
     rollButton.disabled = !canRoll;
-    $('#rollLabel').textContent = gameState.dice !== null ? 'انتخاب مهره' : (canControl ? 'پرتاب تاس' : 'منتظر نوبت');
+    $('#rollLabel').textContent = gameState.dice !== null ? 'انتخاب مهره' : (isOnline && !onlineReady && ownsTurn ? 'اتصال مجدد...' : (canControl ? 'پرتاب تاس' : 'منتظر نوبت'));
     rollButton.setAttribute('aria-label', $('#rollLabel').textContent);
     $('#diceCaption').textContent = gameState.dice !== null
       ? (legal.length ? `${faNumber(legal.length)} مهره امکان حرکت دارد` : 'حرکتی وجود ندارد')
       : (canControl ? 'با آوردن ۶ مهره وارد بازی می‌شود' : 'نوبت بازیکن دیگر است');
     const status = $('#turnStatus');
     if (gameState.status === 'finished') status.textContent = 'بازی به پایان رسید.';
-    else if (!canControl) status.textContent = current?.isAI ? 'ربات در حال تصمیم‌گیری است...' : (current?.connected === false ? 'اتصال این بازیکن قطع شده؛ بازی برای بازگشتش متوقف می‌ماند.' : 'حرکت بازیکن دیگر');
+    else if (!canControl) status.textContent = isOnline && ownsTurn && !onlineReady ? 'اتصال قطع شده؛ در حال بازگشت خودکار به همین بازی...' : (current?.isAI ? 'ربات در حال تصمیم‌گیری است...' : (current?.connected === false ? 'اتصال این بازیکن قطع شده؛ بازی برای بازگشتش متوقف می‌ماند.' : 'حرکت بازیکن دیگر'));
     else if (gameState.dice !== null && legal.length) status.textContent = 'یکی از مهره‌های روشن‌شده را انتخاب کن.';
     else if (gameState.dice !== null) status.textContent = 'مهره‌ای برای حرکت نداری.';
     else status.textContent = 'برای شروع نوبت، تاس را پرتاب کن.';
@@ -233,6 +240,7 @@
     clearTimeout(aiTimer);
     gameEpoch += 1;
     isOnline = false;
+    onlineSessionReady = false;
     roomData = null;
     myPlayerId = null;
     lastShownWinner = null;
@@ -275,7 +283,63 @@
     return null;
   }
 
-  function connectForRoom(request) {
+  function readSavedSession() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ludoSession') || 'null');
+      if (saved?.code && saved?.playerId) return saved;
+    } catch { /* ignore malformed local session */ }
+    return null;
+  }
+
+  function stopHeartbeat() {
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+
+  function startHeartbeat(socket) {
+    stopHeartbeat();
+    heartbeatTimer = setInterval(() => {
+      if (socket !== onlineSocket || socket.readyState !== WebSocket.OPEN) return;
+      try {
+        socket.send(JSON.stringify({ type: 'heartbeat', sentAt: Date.now() }));
+      } catch {
+        try { socket.close(); } catch { /* connection is already gone */ }
+      }
+    }, 20000);
+  }
+
+  function scheduleReconnect() {
+    if (!isOnline || reconnectTimer) return;
+    const saved = readSavedSession();
+    if (!saved) {
+      isOnline = false;
+      updateConnectionLabel(false, 'اتصال قطع شد');
+      return;
+    }
+
+    const delay = Math.min(1500 * (2 ** Math.min(reconnectAttempts, 4)), 20000);
+    reconnectAttempts += 1;
+    updateConnectionLabel(false, 'تلاش برای اتصال مجدد');
+    if (!reconnectNoticeShown) {
+      showToast('ارتباط موقتاً قطع شد؛ بازی حفظ می‌شود و اتصال را خودکار برقرار می‌کنیم.');
+      reconnectNoticeShown = true;
+    }
+
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      const current = readSavedSession();
+      if (!current || !isOnline) return;
+      connectForRoom({
+        type: 'reconnect',
+        code: current.code,
+        playerId: current.playerId,
+        name: current.name || 'بازیکن'
+      }, { automatic: true });
+    }, delay);
+  }
+
+  function connectForRoom(request, options = {}) {
+    const automatic = options.automatic === true;
     const wsUrl = getWebSocketUrl();
     if (!wsUrl) {
       showToast('برای بازی آنلاین، آدرس سرور را در فایل config.js تنظیم کن.');
@@ -283,56 +347,113 @@
       updateConnectionLabel(false, 'آفلاین');
       return;
     }
-    if (onlineSocket && onlineSocket.readyState === WebSocket.OPEN) onlineSocket.close();
+
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+    stopHeartbeat();
+    onlineSessionReady = false;
     pendingOnlineRequest = request;
-    $('#createRoomBtn').disabled = true;
-    $('#joinRoomBtn').disabled = true;
-    $('#onlineHint').textContent = 'در حال اتصال به سرور بازی...';
-    updateConnectionLabel(false, 'در حال اتصال');
+
+    const previous = onlineSocket;
+    onlineSocket = null;
+    if (previous && previous.readyState < WebSocket.CLOSING) {
+      try { previous.close(4000, 'Replacing connection'); } catch { /* no-op */ }
+    }
+
+    if (!automatic) {
+      $('#createRoomBtn').disabled = true;
+      $('#joinRoomBtn').disabled = true;
+      $('#onlineHint').textContent = 'در حال اتصال به سرور بازی...';
+    }
+    updateConnectionLabel(false, automatic ? 'اتصال مجدد...' : 'در حال اتصال');
+
+    let socket;
     try {
-      onlineSocket = new WebSocket(wsUrl);
+      socket = new WebSocket(wsUrl);
+      onlineSocket = socket;
     } catch (error) {
-      showToast('اتصال به سرور برقرار نشد. آدرس سرور را بررسی کن.');
-      $('#createRoomBtn').disabled = false;
-      $('#joinRoomBtn').disabled = false;
+      onlineSocket = null;
+      if (automatic) scheduleReconnect();
+      else {
+        showToast('اتصال به سرور برقرار نشد. آدرس سرور را بررسی کن.');
+        $('#createRoomBtn').disabled = false;
+        $('#joinRoomBtn').disabled = false;
+      }
       return;
     }
-    onlineSocket.addEventListener('open', () => {
+
+    socket.addEventListener('open', () => {
+      if (onlineSocket !== socket) return;
+      reconnectAttempts = 0;
+      reconnectNoticeShown = false;
       updateConnectionLabel(true, 'متصل به سرور');
-      onlineSocket.send(JSON.stringify(pendingOnlineRequest));
+      startHeartbeat(socket);
+      try {
+        socket.send(JSON.stringify(request));
+      } catch {
+        try { socket.close(); } catch { /* no-op */ }
+      }
     });
-    onlineSocket.addEventListener('message', event => {
+
+    socket.addEventListener('message', event => {
+      if (onlineSocket !== socket) return;
       let message;
       try { message = JSON.parse(event.data); } catch { return; }
       handleServerMessage(message);
     });
-    onlineSocket.addEventListener('close', () => {
-      updateConnectionLabel(false, 'اتصال قطع شد');
-      $('#createRoomBtn').disabled = false;
-      $('#joinRoomBtn').disabled = false;
-      if (isOnline) showToast('ارتباط با سرور قطع شد.');
+
+    socket.addEventListener('close', () => {
+      if (onlineSocket !== socket) return;
+      onlineSocket = null;
+      onlineSessionReady = false;
+      stopHeartbeat();
+      if (gameState && !$('#gameScreen').hidden) renderGame();
+      updateConnectionLabel(false, isOnline ? 'اتصال مجدد...' : 'اتصال قطع شد');
+      if (isOnline) {
+        scheduleReconnect();
+      } else {
+        $('#createRoomBtn').disabled = false;
+        $('#joinRoomBtn').disabled = false;
+      }
     });
-    onlineSocket.addEventListener('error', () => {
+
+    socket.addEventListener('error', () => {
+      if (onlineSocket !== socket) return;
       updateConnectionLabel(false, 'خطای اتصال');
-      $('#onlineHint').textContent = 'اتصال برقرار نشد؛ وضعیت سرور و آدرس را بررسی کن.';
-      $('#createRoomBtn').disabled = false;
-      $('#joinRoomBtn').disabled = false;
+      if (!automatic) {
+        $('#onlineHint').textContent = 'اتصال برقرار نشد؛ وضعیت سرور و آدرس را بررسی کن.';
+      }
     });
   }
 
   function sendOnline(type, payload = {}) {
-    if (!onlineSocket || onlineSocket.readyState !== WebSocket.OPEN) {
-      showToast('اتصال آنلاین برقرار نیست.');
-      return;
+    if (!onlineSocket || onlineSocket.readyState !== WebSocket.OPEN || (isOnline && !onlineSessionReady)) {
+      if (isOnline && (!onlineSocket || onlineSocket.readyState !== WebSocket.OPEN)) scheduleReconnect();
+      showToast(isOnline ? 'در حال اتصال مجدد؛ پس از اتصال دوباره حرکت کن.' : 'اتصال آنلاین برقرار نیست.');
+      return false;
     }
-    onlineSocket.send(JSON.stringify({ type, ...payload }));
+    try {
+      onlineSocket.send(JSON.stringify({ type, ...payload }));
+      return true;
+    } catch {
+      try { onlineSocket.close(); } catch { /* no-op */ }
+      return false;
+    }
   }
 
   function handleServerMessage(message) {
     if (message.type === 'error') {
+      if (message.state) gameState = message.state;
+      if (message.room) roomData = message.room;
       if (message.message === 'اتاقی با این کد پیدا نشد.') {
         try { localStorage.removeItem('ludoSession'); } catch { /* storage is optional */ }
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+        isOnline = false;
+        onlineSessionReady = false;
+        updateConnectionLabel(false, 'اتاق پیدا نشد');
       }
+      if (gameState && !$('#gameScreen').hidden) renderGame();
       showToast(message.message || 'خطایی رخ داد.');
       $('#onlineHint').textContent = message.message || 'خطایی رخ داد.';
       $('#lobbyMessage').textContent = message.message || 'خطایی رخ داد.';
@@ -342,6 +463,10 @@
     }
     if (message.type === 'created' || message.type === 'joined') {
       isOnline = true;
+      onlineSessionReady = true;
+      reconnectAttempts = 0;
+      reconnectNoticeShown = false;
+      updateConnectionLabel(true, 'متصل به سرور');
       myPlayerId = message.playerId;
       roomData = message.room;
       isHost = message.isHost === true;
@@ -368,6 +493,7 @@
     }
     if (message.type === 'game') {
       isOnline = true;
+      onlineSessionReady = true;
       gameState = message.state;
       if (message.room) roomData = message.room;
       showScreen('game');
@@ -378,6 +504,10 @@
       gameState = message.state;
       if (message.room) roomData = message.room;
       renderGame();
+      return;
+    }
+    if (message.type === 'heartbeat') {
+      updateConnectionLabel(true, 'متصل به سرور');
       return;
     }
     if (message.type === 'left') {
@@ -449,15 +579,21 @@
   function clearOnlineSession() {
     clearTimeout(leaveTimer);
     leaveTimer = null;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+    stopHeartbeat();
+    reconnectAttempts = 0;
+    reconnectNoticeShown = false;
     try { localStorage.removeItem('ludoSession'); } catch { /* storage is optional */ }
     isOnline = false;
+    onlineSessionReady = false;
     roomData = null;
     myPlayerId = null;
     isHost = false;
-    if (onlineSocket) {
-      const old = onlineSocket;
-      onlineSocket = null;
-      try { old.close(); } catch { /* no-op */ }
+    const old = onlineSocket;
+    onlineSocket = null;
+    if (old) {
+      try { old.close(1000, 'Leaving room'); } catch { /* no-op */ }
     }
   }
 
@@ -473,6 +609,10 @@
   function handleRoll() {
     if (!gameState || gameState.status !== 'playing') return;
     if (isOnline) {
+      if (!onlineSessionReady || onlineSocket?.readyState !== WebSocket.OPEN) {
+        showToast('اتصال در حال بازگشت است؛ تاس بعد از اتصال دوباره فعال می‌شود.');
+        return;
+      }
       sendOnline('roll');
       return;
     }
@@ -492,6 +632,10 @@
     if (!gameState || playerIndex !== gameState.currentPlayer || gameState.dice === null) return;
     if (isOnline) {
       if (gameState.players[playerIndex]?.id !== myPlayerId) return;
+      if (!onlineSessionReady || onlineSocket?.readyState !== WebSocket.OPEN) {
+        showToast('اتصال در حال بازگشت است؛ پس از اتصال دوباره مهره را انتخاب کن.');
+        return;
+      }
       sendOnline('move', { tokenIndex });
       return;
     }
@@ -682,6 +826,21 @@
       $('#soundToggle').title = soundEnabled ? 'خاموش کردن صدا' : 'روشن کردن صدا';
       showToast(soundEnabled ? 'صدای بازی روشن شد.' : 'صدای بازی خاموش شد.');
     });
+
+    window.addEventListener('offline', () => {
+      if (!isOnline) return;
+      updateConnectionLabel(false, 'اینترنت قطع است');
+      showToast('اینترنت قطع شد؛ با وصل شدن دوباره، به همین بازی برمی‌گردی.');
+    });
+    window.addEventListener('online', () => {
+      if (isOnline && (!onlineSocket || onlineSocket.readyState !== WebSocket.OPEN)) scheduleReconnect();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isOnline && (!onlineSocket || onlineSocket.readyState !== WebSocket.OPEN)) scheduleReconnect();
+    });
+    window.addEventListener('pageshow', () => {
+      if (isOnline && (!onlineSocket || onlineSocket.readyState !== WebSocket.OPEN)) scheduleReconnect();
+    });
   }
 
   function initialize() {
@@ -698,7 +857,8 @@
           if (saved.name) $('#onlineName').value = saved.name;
           $('#joinCode').value = saved.code;
           $('#onlineHint').textContent = `در حال بازگشت به بازی ${saved.code}...`;
-          connectForRoom({ type: 'reconnect', code: saved.code, playerId: saved.playerId, name: saved.name || 'بازیکن' });
+          isOnline = true;
+          connectForRoom({ type: 'reconnect', code: saved.code, playerId: saved.playerId, name: saved.name || 'بازیکن' }, { automatic: true });
         }
       } catch {
         try { localStorage.removeItem('ludoSession'); } catch { /* storage is optional */ }
