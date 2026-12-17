@@ -5,6 +5,12 @@ const Engine = require('../public/game-engine');
 const initial = Engine.createGame([{ name: 'A' }, { name: 'B' }]);
 assert.equal(initial.players.length, 2);
 assert.equal(Engine.getMovableTokens(initial).length, 0);
+assert.deepEqual(Engine.START_INDEX, [0, 13, 26, 39]);
+assert.equal(Engine.getTrackPosition(0, 1), 0);
+assert.equal(Engine.getTrackPosition(0, 52), 51);
+assert.equal(Engine.getTrackPosition(1, 1), 13);
+assert.equal(Engine.getTrackPosition(2, 1), 26);
+assert.equal(Engine.getTrackPosition(3, 1), 39);
 
 let state = Engine.roll(initial, 5);
 assert.equal(state.dice, 5);
@@ -50,13 +56,41 @@ assert.deepEqual(Engine.getMovableTokens(finishTry), [0, 1, 2, 3]);
 // There are no safe squares: a token on a formerly safe square can be captured.
 const captureState = Engine.createGame([{ name: 'A' }, { name: 'B' }]);
 captureState.tokens[0][0] = 11;
-captureState.tokens[1][0] = 51; // Both tokens meet on former safe index 19 after the move.
+captureState.tokens[1][0] = 51; // Both tokens meet on the same shared-track cell after the move.
 captureState.currentPlayer = 0;
 let captureMove = Engine.roll(captureState, 1);
 captureMove = Engine.move(captureMove, 0);
 assert.equal(captureMove.tokens[0][0], 12);
 assert.equal(captureMove.tokens[1][0], 0);
 assert.equal(captureMove.currentPlayer, 0); // capture grants another turn
+
+
+// All 52 shared-track cells are in play, including the starting squares.
+const startCaptureState = Engine.createGame([{ name: 'Red' }, { name: 'Green' }]);
+startCaptureState.tokens[0][0] = 1; // Red start square.
+startCaptureState.tokens[1][0] = 39; // Green is one step before Red's start square.
+startCaptureState.currentPlayer = 1;
+let startCapture = Engine.roll(startCaptureState, 1);
+startCapture = Engine.move(startCapture, 0);
+assert.equal(startCapture.tokens[0][0], 0); // Start spaces are not safe.
+assert.equal(startCapture.tokens[1][0], 40);
+
+// The 52nd shared-track position connects to the five colored home squares and final home.
+const laneEntryState = Engine.createGame([{ name: 'A' }, { name: 'B' }]);
+laneEntryState.tokens[0][0] = 52;
+laneEntryState.currentPlayer = 0;
+let laneEntry = Engine.roll(laneEntryState, 1);
+assert.deepEqual(Engine.getMovableTokens(laneEntry), [0]);
+laneEntry = Engine.move(laneEntry, 0);
+assert.equal(laneEntry.tokens[0][0], 53);
+
+const finalStepState = Engine.createGame([{ name: 'A' }, { name: 'B' }]);
+finalStepState.tokens[0] = [58, 58, 58, 57];
+finalStepState.currentPlayer = 0;
+let finalStep = Engine.roll(finalStepState, 1);
+finalStep = Engine.move(finalStep, 3);
+assert.equal(finalStep.tokens[0][3], 58);
+assert.equal(finalStep.status, 'finished');
 
 // A disconnected current player can be skipped by the online server.
 const disconnectedState = Engine.createGame([{ name: 'A' }, { name: 'B' }]);

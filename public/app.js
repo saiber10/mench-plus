@@ -4,28 +4,37 @@
   const $ = (selector) => document.querySelector(selector);
   const Engine = window.LudoEngine;
   const COLORS = Engine.COLORS;
-  // مسیر دور صفحه بزرگ‌تر شده و تا لبهٔ خانه‌های رنگی امتداد دارد.
-  const TRACK_SIZE = 328;
-  const CELL = TRACK_SIZE / 14;
-  const OFFSET = (600 - TRACK_SIZE) / 2;
+  // چیدمان کلاسیک منچ: چهار پایگاه در گوشه‌ها و مسیر پیوسته در امتداد لبه‌های داخلی آن‌ها.
+  const CELL = 36;
+  const OFFSET = 18;
   const START_INDEX = Engine.START_INDEX;
-  const TRACK = [];
-  for (let col = 0; col <= 13; col += 1) TRACK.push([0, col]);
-  for (let row = 1; row <= 13; row += 1) TRACK.push([row, 13]);
-  for (let col = 12; col >= 0; col -= 1) TRACK.push([13, col]);
-  for (let row = 12; row >= 1; row -= 1) TRACK.push([row, 0]);
-
+  const TRACK = [
+    [6, 1], [6, 2], [6, 3], [6, 4], [6, 5], [6, 6], [5, 6],
+    [4, 6], [3, 6], [2, 6], [1, 6], [0, 6], [0, 7],
+    [0, 8], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [6, 8],
+    [6, 9], [6, 10], [6, 11], [6, 12], [6, 13], [7, 13],
+    [8, 13], [8, 12], [8, 11], [8, 10], [8, 9], [8, 8],
+    [9, 8], [10, 8], [11, 8], [12, 8], [13, 8], [14, 8], [14, 7],
+    [14, 6], [13, 6], [12, 6], [11, 6], [10, 6], [9, 6], [8, 6],
+    [8, 5], [8, 4], [8, 3], [8, 2], [8, 1], [7, 1]
+  ];
   const HOME_LANES = [
-    Array.from({ length: 6 }, (_, i) => [i + 1, 6]),
-    Array.from({ length: 6 }, (_, i) => [6, 12 - i]),
-    Array.from({ length: 6 }, (_, i) => [12 - i, 7]),
-    Array.from({ length: 6 }, (_, i) => [7, i + 1])
+    [[7, 2], [7, 3], [7, 4], [7, 5], [7, 6]],
+    [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7]],
+    [[7, 12], [7, 11], [7, 10], [7, 9], [7, 8]],
+    [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]]
   ];
   const SPAWN_POINTS = [
-    [[51, 51], [99, 51], [51, 99], [99, 99]],
-    [[501, 51], [549, 51], [501, 99], [549, 99]],
-    [[501, 501], [549, 501], [501, 549], [549, 549]],
-    [[51, 501], [99, 501], [51, 549], [99, 549]]
+    [[80, 80], [172, 80], [80, 172], [172, 172]],
+    [[428, 80], [520, 80], [428, 172], [520, 172]],
+    [[428, 428], [520, 428], [428, 520], [520, 520]],
+    [[80, 428], [172, 428], [80, 520], [172, 520]]
+  ];
+  const FINISH_POINTS = [
+    [[250, 284], [266, 284], [250, 300], [266, 300]],
+    [[284, 250], [300, 250], [284, 266], [300, 266]],
+    [[316, 284], [332, 284], [316, 300], [332, 300]],
+    [[284, 316], [300, 316], [284, 332], [300, 332]]
   ];
   const START_CLASS = ['start-red', 'start-green', 'start-yellow', 'start-blue'];
   const LANE_CLASS = ['lane-red', 'lane-green', 'lane-yellow', 'lane-blue'];
@@ -53,9 +62,10 @@
   }
 
   function svgCell(row, col, className = 'track-cell') {
-    const x = OFFSET + col * CELL;
-    const y = OFFSET + row * CELL;
-    return `<rect class="${className}" x="${x + 0.8}" y="${y + 0.8}" width="${CELL - 1.6}" height="${CELL - 1.6}" rx="3.5" />`;
+    // خانه‌های مسیر و راه‌های رنگی به شکل دایره، مطابق صفحهٔ کلاسیک منچ.
+    const cx = OFFSET + col * CELL + CELL / 2;
+    const cy = OFFSET + row * CELL + CELL / 2;
+    return `<circle class="${className}" cx="${cx}" cy="${cy}" r="15.2" />`;
   }
 
   function createBoardBase() {
@@ -69,17 +79,17 @@
     const lanes = HOME_LANES.map((lane, playerIndex) => lane.map(([row, col]) => svgCell(row, col, `lane-cell ${LANE_CLASS[playerIndex]}`)).join('')).join('');
     const camps = [
       { x: 18, y: 18, color: '#ff596d', label: 'قرمز', positions: SPAWN_POINTS[0] },
-      { x: 464, y: 18, color: '#35c98b', label: 'سبز', positions: SPAWN_POINTS[1] },
-      { x: 464, y: 464, color: '#ffc64b', label: 'زرد', positions: SPAWN_POINTS[2] },
-      { x: 18, y: 464, color: '#5995ff', label: 'آبی', positions: SPAWN_POINTS[3] }
+      { x: 342, y: 18, color: '#35c98b', label: 'سبز', positions: SPAWN_POINTS[1] },
+      { x: 342, y: 342, color: '#ffc64b', label: 'زرد', positions: SPAWN_POINTS[2] },
+      { x: 18, y: 342, color: '#5995ff', label: 'آبی', positions: SPAWN_POINTS[3] }
     ];
-    const campMarkup = camps.map((camp, playerIndex) => {
-      const slots = camp.positions.map(([x, y]) => `<circle class="camp-slot" cx="${x}" cy="${y}" r="13" />`).join('');
+    const campMarkup = camps.map(camp => {
+      const slots = camp.positions.map(([x, y]) => `<circle class="camp-slot" cx="${x}" cy="${y}" r="16" />`).join('');
       return `<g>
-        <rect class="camp-box" x="${camp.x}" y="${camp.y}" width="118" height="118" rx="18" fill="${camp.color}" fill-opacity=".87" stroke="${camp.color}" />
-        <rect x="${camp.x + 8}" y="${camp.y + 8}" width="102" height="102" rx="14" fill="rgba(17,26,48,.16)" stroke="rgba(255,255,255,.28)" />
+        <rect class="camp-box" x="${camp.x}" y="${camp.y}" width="216" height="216" rx="17" fill="${camp.color}" fill-opacity=".94" stroke="${camp.color}" />
+        <rect class="camp-inner" x="${camp.x + 17}" y="${camp.y + 17}" width="182" height="182" rx="14" />
+        <text class="camp-title" x="${camp.x + 108}" y="${camp.y + 39}">${camp.label}</text>
         ${slots}
-        <text class="camp-title" x="${camp.x + 59}" y="${camp.y + 13}">${camp.label}</text>
       </g>`;
     }).join('');
 
@@ -92,34 +102,32 @@
       <filter id="tokenShadow" x="-80%" y="-80%" width="260%" height="280%"><feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="blur"/><feOffset dy="3" result="offset"/><feComponentTransfer><feFuncA type="linear" slope=".42"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <filter id="tokenGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="blur"/><feFlood flood-color="#fff4bf" flood-opacity=".9"/><feComposite in2="blur" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     </defs>
-    <rect class="board-base" x="8" y="8" width="584" height="584" rx="34" />
-    <rect x="20" y="20" width="560" height="560" rx="27" fill="none" stroke="rgba(125,110,81,.32)" stroke-width="2" />
+    <rect class="board-base" x="8" y="8" width="584" height="584" rx="25" />
+    <rect x="14" y="14" width="572" height="572" rx="21" fill="none" stroke="rgba(125,110,81,.32)" stroke-width="2" />
     ${campMarkup}
+    <rect class="center-base" x="234" y="234" width="108" height="108" rx="8" />
     ${trackCells}
     ${lanes}
-    <path d="M280 280 L300 300 L320 280 L300 260 Z" fill="#fff5df" stroke="#b6a987" stroke-width="2" />
-    <path d="M280 280 L300 300 L280 320 Z" fill="#ff596d" opacity=".95" />
-    <path d="M320 280 L300 300 L320 320 Z" fill="#35c98b" opacity=".95" />
-    <path d="M280 280 L300 260 L320 280 Z" fill="#ffc64b" opacity=".98" />
-    <path d="M280 320 L300 300 L320 320 Z" fill="#5995ff" opacity=".98" />
-    <circle class="finish-center" cx="300" cy="300" r="24" />
-    <text class="finish-mark" x="300" y="301">✦</text>
-    <rect x="147" y="147" width="306" height="306" rx="17" fill="none" stroke="rgba(140,126,97,.18)" stroke-width="2" />`;
+    <path d="M234 234 L288 288 L234 342 Z" fill="#ff596d" opacity=".92" />
+    <path d="M234 234 L342 234 L288 288 Z" fill="#35c98b" opacity=".92" />
+    <path d="M342 234 L342 342 L288 288 Z" fill="#ffc64b" opacity=".94" />
+    <path d="M234 342 L342 342 L288 288 Z" fill="#5995ff" opacity=".94" />
+    <path d="M300 289 L311 300 L300 311 L289 300 Z" fill="#fff7e5" stroke="#b6a987" stroke-width="1.4" opacity=".96" />
+    <circle class="finish-center" cx="300" cy="300" r="7" />`;
   }
 
   function tokenPosition(playerIndex, tokenIndex, progress) {
     if (progress === 0) return SPAWN_POINTS[playerIndex][tokenIndex];
-    if (progress >= 1 && progress <= 51) {
+    if (progress >= 1 && progress <= 52) {
       const trackIndex = Engine.getTrackPosition(playerIndex, progress);
       const [row, col] = TRACK[trackIndex];
       return [OFFSET + col * CELL + CELL / 2, OFFSET + row * CELL + CELL / 2];
     }
-    if (progress >= 52 && progress <= 57) {
-      const [row, col] = HOME_LANES[playerIndex][progress - 52];
+    if (progress >= 53 && progress <= 57) {
+      const [row, col] = HOME_LANES[playerIndex][progress - 53];
       return [OFFSET + col * CELL + CELL / 2, OFFSET + row * CELL + CELL / 2];
     }
-    const finishOffsets = [[-9, -9], [9, -9], [-9, 9], [9, 9]];
-    return [300 + finishOffsets[tokenIndex][0], 300 + finishOffsets[tokenIndex][1]];
+    return FINISH_POINTS[playerIndex][tokenIndex];
   }
 
   function tokenMarkup(playerIndex, tokenIndex, x, y, isMovable) {
@@ -548,12 +556,12 @@
       const newProgress = oldProgress === 0 ? 1 : oldProgress + die;
       let score = newProgress * 2 + (oldProgress === 0 ? 15 : 0);
       if (newProgress === Engine.FINISH_PROGRESS) score += 140;
-      if (newProgress > 0 && newProgress < 52) {
+      if (newProgress > 0 && newProgress <= 52) {
         const target = Engine.getTrackPosition(playerIndex, newProgress);
         gameState.tokens.forEach((otherTokens, otherPlayer) => {
           if (otherPlayer === playerIndex) return;
           otherTokens.forEach(progress => {
-            if (progress > 0 && progress < 52 && Engine.getTrackPosition(otherPlayer, progress) === target) score += 65;
+            if (progress > 0 && progress <= 52 && Engine.getTrackPosition(otherPlayer, progress) === target) score += 65;
           });
         });
       }

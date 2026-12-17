@@ -11,7 +11,7 @@
     { id: 'yellow', name: 'زرد', hex: '#ffc64b' },
     { id: 'blue', name: 'آبی', hex: '#5995ff' }
   ];
-  const START_INDEX = [8, 21, 34, 47];
+  const START_INDEX = [0, 13, 26, 39];
   const FINISH_PROGRESS = 58;
 
   function clone(value) {
@@ -45,7 +45,7 @@
   }
 
   function trackIndex(playerIndex, progress) {
-    if (progress < 1 || progress > 51) return null;
+    if (progress < 1 || progress > 52) return null;
     return (START_INDEX[playerIndex] + progress - 1) % 52;
   }
 
@@ -142,7 +142,7 @@
         next.tokens.forEach((otherTokens, otherPlayer) => {
           if (otherPlayer === playerIndex) return;
           otherTokens.forEach((progress, otherToken) => {
-            if (progress > 0 && progress < 52 && trackIndex(otherPlayer, progress) === landedOn) {
+            if (progress > 0 && progress <= 52 && trackIndex(otherPlayer, progress) === landedOn) {
               next.tokens[otherPlayer][otherToken] = 0;
               captured = true;
             }

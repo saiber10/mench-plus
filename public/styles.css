@@ -153,7 +153,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .board-tilt { position: relative; transform: perspective(1200px) rotateX(13deg) rotateZ(-1.3deg); transform-style: preserve-3d; filter: drop-shadow(0 26px 20px rgba(0,0,0,.35)); transition: transform .3s ease; }
 #gameBoard { display: block; width: 100%; height: auto; overflow: visible; border-radius: 27px; }
 #gameBoard .board-base { fill: url(#boardSurface); stroke: #b7aa8f; stroke-width: 5; }
-#gameBoard .track-cell { fill: #f6f1e2; stroke: #d7d0bc; stroke-width: 1.5; }
+#gameBoard .track-cell { fill: #fffaf0; stroke: #c8c0af; stroke-width: 1.6; }
 #gameBoard .track-cell.start-red { fill: #ff9aa6; stroke: #d84a61; }
 #gameBoard .track-cell.start-green { fill: #91e6bd; stroke: #279c6b; }
 #gameBoard .track-cell.start-yellow { fill: #ffe294; stroke: #d7a62e; }
@@ -163,13 +163,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #gameBoard .lane-green { fill: #91e6bd; stroke: #269e6c; }
 #gameBoard .lane-yellow { fill: #ffe294; stroke: #d5a12b; }
 #gameBoard .lane-blue { fill: #a7c7ff; stroke: #4a7ed8; }
-#gameBoard .camp-box { stroke-width: 3; }
-#gameBoard .camp-slot { fill: rgba(255,255,255,.73); stroke: rgba(65,70,88,.15); stroke-width: 2; }
+#gameBoard .camp-box { stroke-width: 3; filter: drop-shadow(0 5px 5px rgba(0,0,0,.12)); }
+#gameBoard .camp-inner { fill: rgba(17,26,48,.13); stroke: rgba(255,255,255,.33); stroke-width: 2; }
+#gameBoard .camp-slot { fill: rgba(255,255,255,.86); stroke: rgba(65,70,88,.19); stroke-width: 2.2; }
+#gameBoard .center-base { fill: #f5eddb; stroke: #b7aa8f; stroke-width: 2; }
+#gameBoard .camp-title { fill: rgba(255,255,255,.96); font: 900 13px Vazirmatn,Tahoma,sans-serif; text-anchor: middle; }
 #gameBoard .token { cursor: default; filter: url(#tokenShadow); transition: transform .2s; }
 #gameBoard .token.movable { cursor: pointer; animation: tokenPulse 1.2s ease-in-out infinite; }
 #gameBoard .token.movable:hover { filter: url(#tokenGlow); }
 #gameBoard .token-number { fill: #fff; font: 800 10px Vazirmatn,Tahoma,sans-serif; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
-#gameBoard .camp-title { fill: rgba(255,255,255,.9); font: 800 11px Vazirmatn,Tahoma,sans-serif; text-anchor: middle; }
 #gameBoard .finish-center { fill: #fff6df; stroke: #bcae8c; stroke-width: 4; }
 #gameBoard .finish-mark { fill: #9b8354; font: 900 29px sans-serif; text-anchor: middle; dominant-baseline: middle; }
 #gameBoard .movable-ring { fill: none; stroke: #fff; stroke-width: 2.6; stroke-dasharray: 4 3; opacity: .95; }

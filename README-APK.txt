@@ -2,7 +2,7 @@
 
 ۱) محتویات این پوشه را به ابزار HTML-to-APK بده.
 ۲) برای آنلاین شدن، قبل از ساخت APK فایل config.js را باز کن و API_BASE را برابر آدرس سرور Render قرار بده؛ نمونه:
-   API_BASE: 'https://YOUR-SERVICE.onrender.com'
+   API_BASE: 'https://mench-plus.onrender.com'
 ۳) مجوز دسترسی به اینترنت (INTERNET) را در ابزار APK فعال کن.
 ۴) پوشهٔ public در پروژهٔ کامل، صفحهٔ وب را هم روی Render ارائه می‌کند؛ برای آنلاین شدن باید سرور جداگانه با npm install و npm start اجرا شود.
 
