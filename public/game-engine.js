@@ -61,20 +61,29 @@
     const pieces = state.tokens[playerIndex] || [];
     const movable = [];
     pieces.forEach((progress, tokenIndex) => {
-      // A token parked in one of the four goal circles cannot move again.
-      if (isGoalProgress(progress)) return;
       if (progress === 0) {
         if (die === 6) movable.push(tokenIndex);
         return;
       }
       const target = progress + die;
-      if (progress > 0 && target <= FINISH_PROGRESS) {
-        // Fill the four goal circles in order from the outer lane toward the center.
-        // A token may not jump over the next empty goal circle.
-        const nextGoal = [53, 54, 55, 56].find(goal => !pieces.some((other, otherIndex) => otherIndex !== tokenIndex && other === goal));
-        const skipsNextGoal = target >= GOAL_START_PROGRESS && target !== nextGoal;
-        if (!skipsNextGoal) movable.push(tokenIndex);
+      if (target > FINISH_PROGRESS) return;
+
+      // Four destination cells are traversable, not parking spots: a token may
+      // continue toward the center on later turns, but may not skip or share a cell.
+      if (target >= GOAL_START_PROGRESS) {
+        const nextGoal = [53, 54, 55, 56].find(goal =>
+          goal > progress && !pieces.some((other, otherIndex) => otherIndex !== tokenIndex && other === goal)
+        );
+        const firstGoal = progress < GOAL_START_PROGRESS
+          ? [53, 54, 55, 56].find(goal => !pieces.some((other, otherIndex) => otherIndex !== tokenIndex && other === goal))
+          : nextGoal;
+        if (target !== firstGoal) return;
+        const blockedBetween = pieces.some((other, otherIndex) =>
+          otherIndex !== tokenIndex && other >= Math.max(progress + 1, GOAL_START_PROGRESS) && other < target
+        );
+        if (blockedBetween) return;
       }
+      movable.push(tokenIndex);
     });
     return movable;
   }
@@ -139,9 +148,10 @@
     next.tokens[playerIndex][tokenIndex] = newProgress;
 
     let captured = false;
-    const finished = isGoalProgress(newProgress);
-    if (finished) {
-      next.lastEvent = `${next.players[playerIndex].name} یک مهره را در یکی از خانه‌های مقصد قرار داد!`;
+    const enteredGoal = isGoalProgress(newProgress);
+    const finished = newProgress === FINISH_PROGRESS;
+    if (enteredGoal) {
+      next.lastEvent = `${next.players[playerIndex].name} مهره را به خانهٔ ${newProgress - GOAL_START_PROGRESS + 1} از مسیر پایانی رساند.`;
     } else {
       const landedOn = trackIndex(playerIndex, newProgress);
       if (landedOn !== null) {
@@ -168,7 +178,7 @@
       return next;
     }
 
-    const bonusTurn = die === 6 || captured || finished;
+    const bonusTurn = die === 6 || captured || enteredGoal;
     next.dice = null;
     if (!bonusTurn) {
       next.consecutiveSixes = 0;

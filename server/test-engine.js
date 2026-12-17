@@ -63,24 +63,39 @@ blockedSix = Engine.resolveNoMoves(blockedSix);
 assert.equal(blockedSix.dice, null);
 assert.equal(blockedSix.currentPlayer, 0); // A six with no move keeps the same turn available.
 blockedSix = Engine.roll(blockedSix, 4);
-assert.deepEqual(Engine.getMovableTokens(blockedSix), [3]);
+assert.deepEqual(Engine.getMovableTokens(blockedSix), []); // Occupied goal cells block passing through them.
 
 // Each goal circle can contain only one of the owner's tokens.
 const occupiedGoal = Engine.createGame([{ name: 'A' }, { name: 'B' }]);
 occupiedGoal.tokens[0] = [53, 0, 0, 52];
 assert.equal(Engine.getMovableTokens(occupiedGoal, 0, 1).includes(3), false); // 53 is already occupied.
-assert.deepEqual(Engine.getMovableTokens(occupiedGoal, 0, 2), [3]); // 54 is the next empty goal and can be filled.
+assert.deepEqual(Engine.getMovableTokens(occupiedGoal, 0, 2), []); // Cannot pass through occupied 53 to reach 54.
 assert.equal(Engine.getMovableTokens(occupiedGoal, 0, 3).includes(3), false); // Cannot jump over the next empty goal.
-assert.equal(Engine.getMovableTokens(occupiedGoal, 0, 6).includes(0), false); // Parked token cannot move.
+assert.equal(Engine.getMovableTokens(occupiedGoal, 0, 6).includes(0), false); // Cannot overshoot the last goal cell.
+
+// A token already in the colored destination lane can continue toward the center.
+const advancingGoal = Engine.createGame([{ name: 'A' }, { name: 'B' }]);
+advancingGoal.tokens[0] = [53, 0, 0, 0];
+assert.deepEqual(Engine.getMovableTokens(advancingGoal, 0, 1), [0]);
+let advanceOne = Engine.roll(advancingGoal, 1);
+advanceOne = Engine.move(advanceOne, 0);
+assert.equal(advanceOne.tokens[0][0], 54);
+assert.equal(advanceOne.status, 'playing');
+
+// Destination movement cannot land on an occupied cell or jump the next free cell.
+const occupiedAhead = Engine.createGame([{ name: 'A' }, { name: 'B' }]);
+occupiedAhead.tokens[0] = [53, 55, 0, 0];
+assert.deepEqual(Engine.getMovableTokens(occupiedAhead, 0, 1), [0, 1]); // Both can advance one cell into an empty destination.
+assert.deepEqual(Engine.getMovableTokens(occupiedAhead, 0, 2), []); // Cannot land on occupied 55 or overshoot.
 
 // Filling all four distinct colored goal circles wins the game.
 const winnerState = Engine.createGame([{ name: 'A' }, { name: 'B' }]);
-winnerState.tokens[0] = [53, 54, 55, 52];
+winnerState.tokens[0] = [54, 55, 56, 52];
 winnerState.currentPlayer = 0;
-let winningMove = Engine.roll(winnerState, 4);
+let winningMove = Engine.roll(winnerState, 1);
 assert.deepEqual(Engine.getMovableTokens(winningMove), [3]);
 winningMove = Engine.move(winningMove, 3);
-assert.deepEqual(winningMove.tokens[0], [53, 54, 55, 56]);
+assert.deepEqual(winningMove.tokens[0], [54, 55, 56, 53]);
 assert.equal(winningMove.status, 'finished');
 assert.equal(winningMove.winner, 0);
 assert.equal(winningMove.dice, null);

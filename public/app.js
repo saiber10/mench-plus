@@ -25,10 +25,10 @@
     [[13, 7], [12, 7], [11, 7], [10, 7]]
   ];
   const SPAWN_POINTS = [
-    [[80, 80], [172, 80], [80, 172], [172, 172]],
-    [[428, 80], [520, 80], [428, 172], [520, 172]],
-    [[428, 428], [520, 428], [428, 520], [520, 520]],
-    [[80, 428], [172, 428], [80, 520], [172, 520]]
+    [[84, 84], [168, 84], [84, 168], [168, 168]],
+    [[432, 84], [516, 84], [432, 168], [516, 168]],
+    [[432, 432], [516, 432], [432, 516], [516, 516]],
+    [[84, 432], [168, 432], [84, 516], [168, 516]]
   ];
   const START_CLASS = ['start-red', 'start-green', 'start-yellow', 'start-blue'];
   const LANE_CLASS = ['lane-red', 'lane-green', 'lane-yellow', 'lane-blue'];
@@ -64,7 +64,7 @@
     // خانه‌های مسیر و راه‌های رنگی به شکل دایره، مطابق صفحهٔ کلاسیک منچ.
     const cx = OFFSET + col * CELL + CELL / 2;
     const cy = OFFSET + row * CELL + CELL / 2;
-    return `<circle class="${className}" cx="${cx}" cy="${cy}" r="15.2" />`;
+    return `<circle class="${className}" cx="${cx}" cy="${cy}" r="16.4" />`;
   }
 
   function createBoardBase() {
@@ -79,17 +79,17 @@
       return svgCell(row, col, `lane-cell ${LANE_CLASS[playerIndex]} goal-slot`);
     }).join('')).join('');
     const camps = [
-      { x: 18, y: 18, color: '#ff596d', label: 'قرمز', positions: SPAWN_POINTS[0] },
-      { x: 342, y: 18, color: '#35c98b', label: 'سبز', positions: SPAWN_POINTS[1] },
-      { x: 342, y: 342, color: '#ffc64b', label: 'زرد', positions: SPAWN_POINTS[2] },
-      { x: 18, y: 342, color: '#5995ff', label: 'آبی', positions: SPAWN_POINTS[3] }
+      { x: 31, y: 31, color: '#ff596d', label: 'قرمز', positions: SPAWN_POINTS[0] },
+      { x: 379, y: 31, color: '#35c98b', label: 'سبز', positions: SPAWN_POINTS[1] },
+      { x: 379, y: 379, color: '#ffc64b', label: 'زرد', positions: SPAWN_POINTS[2] },
+      { x: 31, y: 379, color: '#5995ff', label: 'آبی', positions: SPAWN_POINTS[3] }
     ];
     const campMarkup = camps.map(camp => {
-      const slots = camp.positions.map(([x, y]) => `<circle class="camp-slot" cx="${x}" cy="${y}" r="16" />`).join('');
+      const slots = camp.positions.map(([x, y]) => `<circle class="camp-slot" cx="${x}" cy="${y}" r="19" />`).join('');
       return `<g>
-        <rect class="camp-box" x="${camp.x}" y="${camp.y}" width="216" height="216" rx="17" fill="${camp.color}" fill-opacity=".94" stroke="${camp.color}" />
-        <rect class="camp-inner" x="${camp.x + 17}" y="${camp.y + 17}" width="182" height="182" rx="14" />
-        <text class="camp-title" x="${camp.x + 108}" y="${camp.y + 39}">${camp.label}</text>
+        <rect class="camp-box" x="${camp.x}" y="${camp.y}" width="190" height="190" rx="17" fill="${camp.color}" fill-opacity=".94" stroke="${camp.color}" />
+        <rect class="camp-inner" x="${camp.x + 15}" y="${camp.y + 15}" width="160" height="160" rx="14" />
+        <text class="camp-title" x="${camp.x + 95}" y="${camp.y + 35}">${camp.label}</text>
         ${slots}
       </g>`;
     }).join('');
@@ -108,8 +108,8 @@
     ${campMarkup}
     ${trackCells}
     ${lanes}
-    <circle class="dice-pad" cx="300" cy="300" r="32" />
-    <circle class="dice-pad-inner" cx="300" cy="300" r="25" />`;
+    <circle class="dice-pad" cx="300" cy="300" r="21" />
+    <circle class="dice-pad-inner" cx="300" cy="300" r="15" />`;
   }
 
   function tokenPosition(playerIndex, tokenIndex, progress) {
@@ -129,11 +129,11 @@
   function tokenMarkup(playerIndex, tokenIndex, x, y, isMovable) {
     const id = ['redToken', 'greenToken', 'yellowToken', 'blueToken'][playerIndex];
     const klass = isMovable ? 'token movable' : 'token';
-    const ring = isMovable ? '<circle class="movable-ring" r="14" />' : '';
+    const ring = isMovable ? '<circle class="movable-ring" r="17" />' : '';
     return `<g class="${klass}" data-player="${playerIndex}" data-token="${tokenIndex}" transform="translate(${x} ${y})">
       ${ring}
-      <ellipse cx="0" cy="7" rx="9" ry="4" fill="rgba(30,34,48,.22)" />
-      <circle r="9.2" fill="url(#${id})" stroke="rgba(255,255,255,.84)" stroke-width="1.3" />
+      <ellipse cx="0" cy="7" rx="10.5" ry="4.5" fill="rgba(30,34,48,.22)" />
+      <circle r="11.5" fill="url(#${id})" stroke="rgba(255,255,255,.84)" stroke-width="1.3" />
       <ellipse cx="-2.8" cy="-4" rx="3.4" ry="2.1" fill="rgba(255,255,255,.62)" />
       <text class="token-number" x="0" y="1">${tokenIndex + 1}</text>
     </g>`;

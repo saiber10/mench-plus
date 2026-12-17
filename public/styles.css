@@ -175,7 +175,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #gameBoard .token { cursor: default; filter: url(#tokenShadow); transition: transform .2s; }
 #gameBoard .token.movable { cursor: pointer; animation: tokenPulse 1.2s ease-in-out infinite; }
 #gameBoard .token.movable:hover { filter: url(#tokenGlow); }
-#gameBoard .token-number { fill: #fff; font: 800 10px Vazirmatn,Tahoma,sans-serif; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+#gameBoard .token-number { fill: #fff; font: 800 11px Vazirmatn,Tahoma,sans-serif; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
 #gameBoard .movable-ring { fill: none; stroke: #fff; stroke-width: 2.6; stroke-dasharray: 4 3; opacity: .95; }
 @keyframes tokenPulse { 0%,100% { opacity: 1; } 50% { opacity: .72; } }
 .board-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 19px; color: #8796b7; font-size: 9px; margin: -2px 0 0; }
@@ -197,9 +197,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .turn-status { padding: 9px 10px; border-radius: 9px; background: rgba(255,255,255,.045); color: #bec9df; font-size: 10px; line-height: 1.7; text-align: center; }
 .dice-button { display: flex; flex-direction: column; align-items: center; gap: 10px; background: transparent; border: 0; cursor: pointer; }
 .dice-button:disabled { cursor: not-allowed; opacity: .55; }
-.center-dice-button { position: absolute; z-index: 8; left: 50%; top: 50%; width: 52px; height: 52px; justify-content: center; transform: translate(-50%,-50%); gap: 0; padding: 0; border-radius: 14px; background: transparent; }
+.center-dice-button { position: absolute; z-index: 8; left: 50%; top: 50%; width: 40px; height: 40px; justify-content: center; transform: translate(-50%,-50%); gap: 0; padding: 0; border-radius: 14px; background: transparent; }
 .center-dice-button:hover:not(:disabled) { transform: translate(-50%,-53%); }
-.center-dice-button .dice-cube { width: 48px; height: 48px; border-radius: 13px; font-size: 28px; box-shadow: 0 6px 0 #aab5c8, 0 10px 13px rgba(0,0,0,.24), inset 0 3px 5px #fff; }
+.center-dice-button .dice-cube { width: 36px; height: 36px; border-radius: 10px; font-size: 22px; box-shadow: 0 6px 0 #aab5c8, 0 10px 13px rgba(0,0,0,.24), inset 0 3px 5px #fff; }
 .dice-cube { width: 76px; height: 76px; border-radius: 19px; display: grid; place-items: center; color: #33415e; font-size: 40px; font-weight: 900; background: linear-gradient(145deg,#fffefa,#dbe4f3); border: 1px solid rgba(255,255,255,.8); box-shadow: 0 10px 0 #aab5c8, 0 18px 25px rgba(0,0,0,.28), inset 0 3px 5px #fff; transform: rotate(-5deg); transition: .2s; }
 .dice-button:hover:not(:disabled) .dice-cube { transform: translateY(-4px) rotate(3deg); box-shadow: 0 14px 0 #aab5c8, 0 22px 28px rgba(0,0,0,.28), inset 0 3px 5px #fff; }
 .dice-cube.rolling { animation: diceRoll .55s ease; }
@@ -289,7 +289,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .active-player-row { margin: 9px 0 7px; }
   .turn-status { margin-top: 0; }
   .center-dice-button { width: 48px; height: 48px; }
-  .center-dice-button .dice-cube { width: 44px; height: 44px; border-radius: 12px; font-size: 25px; }
+  .center-dice-button .dice-cube { width: 34px; height: 34px; border-radius: 9px; font-size: 21px; }
   .players-card { grid-column: 1 / -1; }
   .player-list { grid-template-columns: 1fr 1fr; }
   .event-card { grid-column: 1 / -1; }

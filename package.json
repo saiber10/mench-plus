@@ -1,6 +1,6 @@
 {
   "name": "mench-plus",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "A Persian Ludo game with local AI and online rooms",
   "main": "server/server.js",
