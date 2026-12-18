@@ -27,7 +27,7 @@ app.use(express.static(path.join(__dirname, '..', 'public'), {
 }));
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'mench-plus', rooms: rooms.size }));
 app.get('/api/status', (_req, res) => {
-  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.2.0' });
+  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.4.0' });
 });
 
 function send(socket, type, data = {}) {
@@ -206,6 +206,27 @@ function rollDice(socket) {
   broadcastState(room);
 }
 
+function sendRoomChat(socket, message) {
+  const session = getSession(socket);
+  if (!session) return sendError(socket, 'ابتدا وارد یک اتاق شو.');
+  const { room, player } = session;
+  if (typeof message.text !== 'string') return sendError(socket, 'متن پیام معتبر نیست.');
+  const text = message.text.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!text) return;
+
+  const now = Date.now();
+  if (now - (player.lastChatAt || 0) < 650) return;
+  player.lastChatAt = now;
+  room.lastActivity = now;
+  const payload = {
+    senderId: player.id,
+    senderName: player.name,
+    text,
+    sentAt: now
+  };
+  room.players.forEach(member => send(member.socket, 'chat', payload));
+}
+
 function moveToken(socket, message) {
   const session = getSession(socket);
   if (!session) return sendError(socket, 'اتاق بازی پیدا نشد.');
@@ -267,6 +288,7 @@ wss.on('connection', socket => {
         case 'start': return startGame(socket);
         case 'roll': return rollDice(socket);
         case 'move': return moveToken(socket, message);
+        case 'chat': return sendRoomChat(socket, message);
         case 'leave': return leaveRoom(socket);
         default: return sendError(socket, 'درخواست ناشناخته است.');
       }

@@ -197,9 +197,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .turn-status { padding: 9px 10px; border-radius: 9px; background: rgba(255,255,255,.045); color: #bec9df; font-size: 10px; line-height: 1.7; text-align: center; }
 .dice-button { display: flex; flex-direction: column; align-items: center; gap: 10px; background: transparent; border: 0; cursor: pointer; }
 .dice-button:disabled { cursor: not-allowed; opacity: .55; }
-.center-dice-button { position: absolute; z-index: 8; left: 50%; top: 50%; width: 40px; height: 40px; justify-content: center; transform: translate(-50%,-50%); gap: 0; padding: 0; border-radius: 14px; background: transparent; }
+.center-dice-button { position: absolute; z-index: 8; left: 49%; top: 49%; width: 32px; height: 32px; justify-content: center; transform: translate(-50%,-50%); gap: 0; padding: 0; border-radius: 10px; background: transparent; }
 .center-dice-button:hover:not(:disabled) { transform: translate(-50%,-53%); }
-.center-dice-button .dice-cube { width: 36px; height: 36px; border-radius: 10px; font-size: 22px; box-shadow: 0 6px 0 #aab5c8, 0 10px 13px rgba(0,0,0,.24), inset 0 3px 5px #fff; }
+.center-dice-button .dice-cube { width: 27px; height: 27px; border-radius: 8px; font-size: 17px; box-shadow: 0 4px 0 #aab5c8, 0 7px 10px rgba(0,0,0,.24), inset 0 2px 4px #fff; }
 .dice-cube { width: 76px; height: 76px; border-radius: 19px; display: grid; place-items: center; color: #33415e; font-size: 40px; font-weight: 900; background: linear-gradient(145deg,#fffefa,#dbe4f3); border: 1px solid rgba(255,255,255,.8); box-shadow: 0 10px 0 #aab5c8, 0 18px 25px rgba(0,0,0,.28), inset 0 3px 5px #fff; transform: rotate(-5deg); transition: .2s; }
 .dice-button:hover:not(:disabled) .dice-cube { transform: translateY(-4px) rotate(3deg); box-shadow: 0 14px 0 #aab5c8, 0 22px 28px rgba(0,0,0,.28), inset 0 3px 5px #fff; }
 .dice-cube.rolling { animation: diceRoll .55s ease; }
@@ -288,8 +288,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .turn-card-top { grid-column: 1 / -1; }
   .active-player-row { margin: 9px 0 7px; }
   .turn-status { margin-top: 0; }
-  .center-dice-button { width: 48px; height: 48px; }
-  .center-dice-button .dice-cube { width: 34px; height: 34px; border-radius: 9px; font-size: 21px; }
+  .center-dice-button { width: 36px; height: 36px; }
+  .center-dice-button .dice-cube { width: 25.5px; height: 25.5px; border-radius: 7px; font-size: 15.75px; box-shadow: 0 4px 0 #aab5c8, 0 7px 10px rgba(0,0,0,.24), inset 0 2px 4px #fff; }
   .players-card { grid-column: 1 / -1; }
   .player-list { grid-template-columns: 1fr 1fr; }
   .event-card { grid-column: 1 / -1; }
@@ -298,8 +298,102 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .lobby-card { margin-top: 25px; padding: 25px 18px; }
   .lobby-card h1 { font-size: 22px; }
 }
+
+/* Online room chat */
+.chat-message-stack {
+  position: fixed;
+  z-index: 55;
+  top: calc(env(safe-area-inset-top, 0px) + 94px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  width: min(440px, calc(100vw - 28px));
+  max-height: 156px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.chat-toast-message {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 12px 9px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 13px;
+  color: #f5f7ff;
+  background: rgba(18,30,58,.94);
+  box-shadow: 0 9px 24px rgba(0,0,0,.28);
+  backdrop-filter: blur(12px);
+  text-align: right;
+  animation: chatMessageLife 5s linear forwards;
+}
+.chat-toast-author { color: #f6c76b; font-size: 10px; font-weight: 900; line-height: 1.5; }
+.chat-toast-text { color: #f0f3fb; font-size: 11px; line-height: 1.65; overflow-wrap: anywhere; }
+@keyframes chatMessageLife {
+  0%, 78% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-7px); }
+}
+.chat-composer {
+  position: fixed;
+  z-index: 54;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 10px max(16px, calc((100vw - 740px) / 2)) calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(255,255,255,.12);
+  background: rgba(10,18,38,.96);
+  box-shadow: 0 -10px 30px rgba(0,0,0,.22);
+  backdrop-filter: blur(16px);
+}
+.chat-form { display: flex; align-items: center; gap: 9px; width: min(740px, 100%); margin: 0 auto; }
+.chat-form input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 15px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 24px;
+  outline: none;
+  color: #f5f7ff;
+  background: rgba(255,255,255,.07);
+  font-size: 12px;
+  direction: rtl;
+}
+.chat-form input::placeholder { color: #8795b4; }
+.chat-form input:focus { border-color: rgba(142,175,255,.65); box-shadow: 0 0 0 3px rgba(142,175,255,.1); }
+.chat-send-button {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #17213b;
+  background: linear-gradient(145deg,#ffe2a5,#e8ad50);
+  box-shadow: 0 5px 13px rgba(238,180,83,.2);
+  font-size: 18px;
+  cursor: pointer;
+  transform: rotate(180deg);
+}
+.chat-send-button:disabled { opacity: .5; cursor: not-allowed; }
+body.has-room-chat { padding-bottom: 76px; }
+@media (max-width: 650px) {
+  .chat-message-stack { top: calc(env(safe-area-inset-top, 0px) + 76px); width: calc(100vw - 24px); max-height: 142px; }
+  .chat-toast-message { padding: 7px 10px; }
+  .chat-toast-author { font-size: 9px; }
+  .chat-toast-text { font-size: 10px; }
+  .chat-composer { padding-right: 12px; padding-left: 12px; }
+  .chat-form input { height: 42px; font-size: 11px; }
+  .chat-send-button { flex-basis: 42px; width: 42px; height: 42px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .chat-toast-message { animation: none !important; }
 }
 .app-toast { position: fixed; z-index: 80; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; max-width: calc(100% - 32px); padding: 11px 17px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; color: #f4f6ff; background: rgba(25,39,72,.96); box-shadow: 0 15px 40px rgba(0,0,0,.4); font-size: 11px; text-align: center; transition: .25s ease; }
 .app-toast.visible { opacity: 1; transform: translate(-50%,0); }

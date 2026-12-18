@@ -233,6 +233,10 @@
     $('#homeScreen').hidden = name !== 'home';
     $('#lobbyScreen').hidden = name !== 'lobby';
     $('#gameScreen').hidden = name !== 'game';
+    const chatVisible = isOnline && Boolean(roomData?.code) && (name === 'lobby' || name === 'game');
+    $('#chatMessageStack').hidden = !chatVisible;
+    $('#chatComposer').hidden = !chatVisible;
+    document.body.classList.toggle('has-room-chat', chatVisible);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -441,6 +445,46 @@
     }
   }
 
+  function clearChatMessages() {
+    const stack = $('#chatMessageStack');
+    if (!stack) return;
+    stack.querySelectorAll('.chat-toast-message').forEach(item => clearTimeout(item._removeTimer));
+    stack.replaceChildren();
+  }
+
+  function addChatMessage(message) {
+    if (!message || typeof message.text !== 'string' || !$('#chatMessageStack')) return;
+    const stack = $('#chatMessageStack');
+    const item = document.createElement('div');
+    item.className = 'chat-toast-message';
+
+    const author = document.createElement('span');
+    author.className = 'chat-toast-author';
+    author.textContent = String(message.senderName || 'بازیکن').slice(0, 20);
+
+    const body = document.createElement('span');
+    body.className = 'chat-toast-text';
+    body.textContent = message.text.slice(0, 200);
+
+    item.append(author, body);
+    stack.insertBefore(item, stack.firstChild);
+    item._removeTimer = setTimeout(() => {
+      item.remove();
+    }, 5000);
+  }
+
+  function submitChatMessage(event) {
+    event.preventDefault();
+    const input = $('#chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+    if (!isOnline || !onlineSessionReady || onlineSocket?.readyState !== WebSocket.OPEN) {
+      showToast('برای ارسال پیام، اتصال اتاق باید برقرار باشد.');
+      return;
+    }
+    if (sendOnline('chat', { text: text.slice(0, 200) })) input.value = '';
+  }
+
   function handleServerMessage(message) {
     if (message.type === 'error') {
       if (message.state) gameState = message.state;
@@ -462,6 +506,7 @@
       return;
     }
     if (message.type === 'created' || message.type === 'joined') {
+      if (!pendingOnlineRequest?.type || pendingOnlineRequest.type !== 'reconnect') clearChatMessages();
       isOnline = true;
       onlineSessionReady = true;
       reconnectAttempts = 0;
@@ -504,6 +549,10 @@
       gameState = message.state;
       if (message.room) roomData = message.room;
       renderGame();
+      return;
+    }
+    if (message.type === 'chat') {
+      addChatMessage(message);
       return;
     }
     if (message.type === 'heartbeat') {
@@ -809,6 +858,7 @@
       handleTokenClick(Number(token.dataset.player), Number(token.dataset.token));
     });
     $('#rollBtn').addEventListener('click', handleRoll);
+    $('#chatForm').addEventListener('submit', submitChatMessage);
     $('#gameBackBtn').addEventListener('click', () => {
       if (isOnline) leaveOnlineRoom();
       else returnHome();

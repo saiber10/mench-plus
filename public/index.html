@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.2.0">
+  <link rel="stylesheet" href="styles.css?v=1.4.0">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -94,7 +94,7 @@
             <p class="online-hint" id="onlineHint">برای بازی آنلاین باید سرور بازی روی اینترنت فعال باشد.</p>
           </div>
         </section>
-        <footer class="home-footer"><span>منچ پلاس</span><span>ساخته‌شده برای لحظه‌های خوش</span><span>نسخهٔ ۱.۲</span></footer>
+        <footer class="home-footer"><span>منچ پلاس</span><span>ساخته‌شده برای لحظه‌های خوش</span><span>نسخهٔ ۱.۴</span></footer>
       </section>
 
       <section id="lobbyScreen" class="lobby-screen" hidden>
@@ -146,6 +146,13 @@
         </div>
       </section>
     </main>
+    <div id="chatMessageStack" class="chat-message-stack" aria-live="polite" aria-relevant="additions" hidden></div>
+    <div id="chatComposer" class="chat-composer" hidden>
+      <form id="chatForm" class="chat-form" autocomplete="off">
+        <input id="chatInput" type="text" maxlength="200" placeholder="پیامی برای اعضای اتاق بنویس..." aria-label="متن پیام" autocomplete="off">
+        <button class="chat-send-button" type="submit" aria-label="ارسال پیام" title="ارسال پیام">➤</button>
+      </form>
+    </div>
   </div>
 
   <div id="modalLayer" class="modal-layer" hidden>
@@ -158,8 +165,8 @@
     </div>
   </div>
 
-  <script src="config.js?v=1.2.0"></script>
-  <script src="game-engine.js?v=1.2.0"></script>
-  <script src="app.js?v=1.2.0"></script>
+  <script src="config.js?v=1.4.0"></script>
+  <script src="game-engine.js?v=1.4.0"></script>
+  <script src="app.js?v=1.4.0"></script>
 </body>
 </html>
