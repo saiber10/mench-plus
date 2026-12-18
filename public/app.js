@@ -492,6 +492,50 @@
     }
   }
 
+  function bindChatKeyboardBehavior() {
+    const input = $('#chatInput');
+    if (!input) return;
+
+    const updateComposerPosition = () => {
+      const inputFocused = document.activeElement === input;
+      let keyboardOffset = 0;
+      const viewport = window.visualViewport;
+
+      // On browsers that only resize the visual viewport, lift the composer
+      // by the part hidden behind the on-screen keyboard. If the layout
+      // viewport itself is resized, this naturally remains zero.
+      if (inputFocused && viewport) {
+        const visibleBottom = viewport.height + viewport.offsetTop;
+        keyboardOffset = Math.max(0, window.innerHeight - visibleBottom);
+      }
+
+      document.documentElement.style.setProperty(
+        '--chat-keyboard-offset',
+        `${Math.round(keyboardOffset)}px`
+      );
+      document.body.classList.toggle('chat-input-focused', inputFocused);
+    };
+
+    const settlePosition = () => {
+      updateComposerPosition();
+      // Some mobile browsers report the new visual viewport in a few steps
+      // while the keyboard animation is running.
+      [100, 250, 450].forEach(delay => setTimeout(updateComposerPosition, delay));
+    };
+
+    input.addEventListener('focus', settlePosition);
+    input.addEventListener('blur', updateComposerPosition);
+    window.visualViewport?.addEventListener('resize', updateComposerPosition);
+    window.visualViewport?.addEventListener('scroll', updateComposerPosition);
+    window.addEventListener('resize', updateComposerPosition);
+    window.addEventListener('orientationchange', settlePosition);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) settlePosition();
+    });
+
+    updateComposerPosition();
+  }
+
   function clearChatMessages() {
     const stack = $('#chatMessageStack');
     if (!stack) return;
@@ -934,6 +978,7 @@
     });
     $('#rollBtn').addEventListener('click', handleRoll);
     $('#chatForm').addEventListener('submit', submitChatMessage);
+    bindChatKeyboardBehavior();
     $('#gameBackBtn').addEventListener('click', () => {
       if (isOnline) leaveOnlineRoom();
       else returnHome();
