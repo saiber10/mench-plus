@@ -27,7 +27,7 @@ app.use(express.static(path.join(__dirname, '..', 'public'), {
 }));
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'mench-plus', rooms: rooms.size }));
 app.get('/api/status', (_req, res) => {
-  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.4.0' });
+  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.5.0' });
 });
 
 function send(socket, type, data = {}) {
@@ -102,6 +102,70 @@ function getSession(socket) {
   return { room, player };
 }
 
+function restoreRoomFromSnapshot(code, playerId, recovery) {
+  if (!recovery || typeof recovery !== 'object') return null;
+  const sourceRoom = recovery.room;
+  const sourceState = recovery.state;
+  if (!sourceRoom || sourceRoom.code !== code || !Array.isArray(sourceRoom.players)) return null;
+  if (sourceRoom.players.length < 2 || sourceRoom.players.length > 4) return null;
+
+  const ids = new Set();
+  const players = [];
+  for (const item of sourceRoom.players) {
+    const id = String(item?.id || '');
+    if (!id || id.length > 80 || ids.has(id)) return null;
+    ids.add(id);
+    players.push({ id, name: safeName(item?.name), socket: null });
+  }
+  if (!ids.has(playerId) || !ids.has(String(sourceRoom.hostId || ''))) return null;
+
+  const requestedMax = Number(sourceRoom.maxPlayers);
+  const maxPlayers = Math.min(4, Math.max(players.length, Number.isInteger(requestedMax) ? requestedMax : players.length));
+  const started = sourceRoom.started === true;
+  let state = null;
+
+  if (started) {
+    if (!sourceState || !Array.isArray(sourceState.players) || !Array.isArray(sourceState.tokens)) return null;
+    if (sourceState.players.length !== players.length || sourceState.tokens.length !== players.length) return null;
+    if (!Number.isInteger(sourceState.currentPlayer) || sourceState.currentPlayer < 0 || sourceState.currentPlayer >= players.length) return null;
+    if (sourceState.dice !== null && (!Number.isInteger(sourceState.dice) || sourceState.dice < 1 || sourceState.dice > 6)) return null;
+    if (!Number.isInteger(sourceState.turnNumber) || sourceState.turnNumber < 1) return null;
+    if (!Number.isInteger(sourceState.consecutiveSixes) || sourceState.consecutiveSixes < 0 || sourceState.consecutiveSixes > 2) return null;
+    if (!['playing', 'finished'].includes(sourceState.status)) return null;
+    if (sourceState.winner !== null && (!Number.isInteger(sourceState.winner) || sourceState.winner < 0 || sourceState.winner >= players.length)) return null;
+    if (sourceState.status === 'finished' && sourceState.winner === null) return null;
+    if (sourceState.status === 'playing' && sourceState.winner !== null) return null;
+
+    for (let i = 0; i < players.length; i += 1) {
+      if (String(sourceState.players[i]?.id || '') !== players[i].id) return null;
+      if (!Array.isArray(sourceState.tokens[i]) || sourceState.tokens[i].length !== 4) return null;
+      if (!sourceState.tokens[i].every(value => Number.isInteger(value) && value >= 0 && value <= 56)) return null;
+    }
+
+    state = Engine.createGame(players.map(player => ({ id: player.id, name: player.name, isAI: false, connected: false })));
+    state.tokens = sourceState.tokens.map(tokens => tokens.slice());
+    state.currentPlayer = sourceState.currentPlayer;
+    state.dice = sourceState.dice;
+    state.lastRoll = Number.isInteger(sourceState.lastRoll) && sourceState.lastRoll >= 1 && sourceState.lastRoll <= 6 ? sourceState.lastRoll : null;
+    state.consecutiveSixes = sourceState.consecutiveSixes;
+    state.winner = sourceState.winner;
+    state.status = sourceState.status;
+    state.turnNumber = sourceState.turnNumber;
+    state.lastEvent = String(sourceState.lastEvent || 'بازی بازیابی شد.').slice(0, 180);
+  }
+
+  return {
+    code,
+    maxPlayers,
+    hostId: String(sourceRoom.hostId),
+    players,
+    started,
+    state,
+    createdAt: Date.now(),
+    lastActivity: Date.now()
+  };
+}
+
 function attachPlayer(room, player, socket) {
   if (player.socket && player.socket !== socket && player.socket.readyState === WebSocket.OPEN) {
     try { player.socket.close(4001, 'Session moved'); } catch { /* no-op */ }
@@ -138,10 +202,17 @@ function createRoom(socket, message) {
 
 function joinRoom(socket, message) {
   const code = String(message.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-  const room = rooms.get(code);
+  let room = rooms.get(code);
+  const reconnectId = String(message.playerId || '');
+  if (!room && reconnectId && message.recovery) {
+    room = restoreRoomFromSnapshot(code, reconnectId, message.recovery);
+    if (room) {
+      rooms.set(code, room);
+      console.log(`Room ${code} restored from a player snapshot.`);
+    }
+  }
   if (!room) return sendError(socket, 'اتاقی با این کد پیدا نشد.');
 
-  const reconnectId = String(message.playerId || '');
   if (reconnectId) {
     const existing = room.players.find(player => player.id === reconnectId);
     if (existing) {
