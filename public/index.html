@@ -4,12 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#101a36">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="منچ پلاس">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
   <meta name="description" content="منچ پلاس؛ بازی منچ سه‌بعدی با هوش مصنوعی و اتاق آنلاین دوستانه">
   <title>منچ پلاس | بازی آنلاین</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.6.0">
+  <link rel="stylesheet" href="styles.css?v=1.7.0">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -22,6 +29,9 @@
       </a>
       <div class="topbar-actions">
         <span class="connection-pill"><i></i><span id="connectionLabel">آمادهٔ بازی</span></span>
+        <button class="install-button" id="installPwaBtn" type="button" title="نصب منچ پلاس روی دستگاه">
+          <span aria-hidden="true">⇩</span><span>نصب برنامه</span>
+        </button>
         <button class="icon-button" id="soundToggle" type="button" title="روشن یا خاموش کردن صدا" aria-label="روشن یا خاموش کردن صدا">♫</button>
       </div>
     </header>
@@ -94,7 +104,7 @@
             <p class="online-hint" id="onlineHint">برای بازی آنلاین باید سرور بازی روی اینترنت فعال باشد.</p>
           </div>
         </section>
-        <footer class="home-footer"><span>منچ پلاس</span><span>ساخته‌شده برای لحظه‌های خوش</span><span>نسخهٔ ۱.۴</span></footer>
+        <footer class="home-footer"><span>منچ پلاس</span><span>ساخته‌شده برای لحظه‌های خوش</span><span>نسخهٔ ۱.۷</span></footer>
       </section>
 
       <section id="lobbyScreen" class="lobby-screen" hidden>
@@ -165,8 +175,8 @@
     </div>
   </div>
 
-  <script src="config.js?v=1.6.0"></script>
-  <script src="game-engine.js?v=1.6.0"></script>
-  <script src="app.js?v=1.6.0"></script>
+  <script src="config.js?v=1.7.0"></script>
+  <script src="game-engine.js?v=1.7.0"></script>
+  <script src="app.js?v=1.7.0"></script>
 </body>
 </html>

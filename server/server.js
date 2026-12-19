@@ -18,16 +18,19 @@ app.disable('x-powered-by');
 app.use(express.static(path.join(__dirname, '..', 'public'), {
   extensions: ['html'],
   setHeaders(res, filePath) {
-    if (/\.(html|js|css)$/.test(filePath)) {
+    if (/\.(html|js|css)$/.test(filePath) || filePath.endsWith('.webmanifest')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
+    }
+    if (filePath.endsWith('.webmanifest')) {
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
     }
   }
 }));
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'mench-plus', rooms: rooms.size }));
 app.get('/api/status', (_req, res) => {
-  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.5.0' });
+  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.7.0' });
 });
 
 function send(socket, type, data = {}) {

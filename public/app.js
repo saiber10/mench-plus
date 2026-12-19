@@ -943,6 +943,67 @@
     $('#modalLayer').hidden = true;
   }
 
+  let deferredInstallPrompt = null;
+
+  function isPwaStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  }
+
+  function showPwaInstallInstructions() {
+    const userAgent = navigator.userAgent || '';
+    const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const body = isAppleMobile
+      ? '<p>برای نصب منچ پلاس در آیفون یا آیپد:</p><ul><li>در Safari دکمهٔ «اشتراک‌گذاری» را بزن.</li><li>گزینهٔ «Add to Home Screen» یا «افزودن به صفحهٔ اصلی» را انتخاب کن.</li><li>در پایان «Add» را بزن؛ آیکون منچ پلاس به صفحهٔ اصلی اضافه می‌شود.</li></ul>'
+      : '<p>برای نصب منچ پلاس:</p><ul><li>منوی مرورگر (سه‌نقطه) را باز کن.</li><li>گزینهٔ «Install app»، «نصب برنامه» یا «Add to Home Screen» را انتخاب کن.</li><li>در پنجرهٔ تأیید، نصب را بزن.</li></ul><p>در بعضی مرورگرها، گزینهٔ نصب در نوار آدرس یا منوی اشتراک‌گذاری قرار دارد.</p>';
+    showModal('📲', 'نصب منچ پلاس', body, 'متوجه شدم', closeModal);
+  }
+
+  function setupPwa() {
+    const installButton = $('#installPwaBtn');
+    if (isPwaStandalone()) {
+      installButton.hidden = true;
+    } else {
+      installButton.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) {
+          showPwaInstallInstructions();
+          return;
+        }
+
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        try {
+          await promptEvent.prompt();
+          const choice = await promptEvent.userChoice;
+          if (choice?.outcome === 'accepted') {
+            installButton.hidden = true;
+            showToast('درخواست نصب منچ پلاس ثبت شد.');
+          }
+        } catch {
+          showPwaInstallInstructions();
+        }
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      if (!isPwaStandalone()) installButton.hidden = false;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      installButton.hidden = true;
+      showToast('منچ پلاس با موفقیت نصب شد.');
+    });
+
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+        .then(registration => registration.update().catch(() => {}))
+        .catch(error => console.warn('PWA service worker registration failed:', error));
+    }
+  }
+
   function showRules() {
     const body = `<ul>
       <li>برای خارج کردن هر مهره از خانه باید عدد ۶ بیاوری.</li>
@@ -1027,6 +1088,7 @@
 
   function initialize() {
     $('#gameBoard').innerHTML = createBoardBase();
+    setupPwa();
     bindEvents();
     const wsUrl = getWebSocketUrl();
     if (wsUrl) {
