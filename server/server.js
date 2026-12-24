@@ -30,7 +30,7 @@ app.use(express.static(path.join(__dirname, '..', 'public'), {
 }));
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'mench-plus', rooms: rooms.size }));
 app.get('/api/status', (_req, res) => {
-  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.7.0' });
+  res.json({ online: true, rooms: rooms.size, game: 'Mench Plus', version: '1.8.0' });
 });
 
 function send(socket, type, data = {}) {

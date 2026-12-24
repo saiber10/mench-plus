@@ -1,14 +1,14 @@
 'use strict';
 
 // Increase this name whenever the app shell or its assets change.
-const CACHE_NAME = 'mench-plus-pwa-v1.7.0';
+const CACHE_NAME = 'mench-plus-pwa-v1.8.0';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=1.7.0',
-  './config.js?v=1.7.0',
-  './game-engine.js?v=1.7.0',
-  './app.js?v=1.7.0',
+  './styles.css?v=1.8.0',
+  './config.js?v=1.8.0',
+  './game-engine.js?v=1.8.0',
+  './app.js?v=1.8.0',
   './manifest.webmanifest',
   './icons/icon-180.png',
   './icons/icon-192.png',

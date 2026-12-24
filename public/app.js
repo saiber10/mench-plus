@@ -329,23 +329,38 @@
     connectionAttemptTimer = null;
   }
 
+  // هر دو ثانیه یک پیام واقعی به سرور می‌فرستیم و فقط پس از دریافت پاسخ،
+  // اتصال را سالم در نظر می‌گیریم؛ OPEN بودن WebSocket به‌تنهایی کافی نیست.
+  const HEARTBEAT_INTERVAL_MS = 2000;
+  const HEARTBEAT_TIMEOUT_MS = 7000;
+  const RECONNECT_INTERVAL_MS = 2000;
+
+  function sendHeartbeat(socket) {
+    if (socket !== onlineSocket || socket.readyState !== WebSocket.OPEN) return;
+
+    // در صورت جمع شدن داده‌ها در صف ارسال، اتصال عملاً پاسخ‌گو نیست.
+    if (socket.bufferedAmount > 128 * 1024) {
+      try { socket.close(4003, 'Heartbeat queue stalled'); } catch { /* no-op */ }
+      return;
+    }
+
+    if (lastHeartbeatAckAt && Date.now() - lastHeartbeatAckAt > HEARTBEAT_TIMEOUT_MS) {
+      try { socket.close(4003, 'Heartbeat timeout'); } catch { /* no-op */ }
+      return;
+    }
+
+    try {
+      socket.send(JSON.stringify({ type: 'heartbeat', sentAt: Date.now() }));
+    } catch {
+      try { socket.close(4003, 'Heartbeat send failed'); } catch { /* no-op */ }
+    }
+  }
+
   function startHeartbeat(socket) {
     stopHeartbeat();
     lastHeartbeatAckAt = Date.now();
-    heartbeatTimer = setInterval(() => {
-      if (socket !== onlineSocket) return;
-      if (socket.readyState !== WebSocket.OPEN) return;
-      // A socket can appear OPEN after a network change while no frames are flowing.
-      if (lastHeartbeatAckAt && Date.now() - lastHeartbeatAckAt > 50000) {
-        try { socket.close(4003, 'Heartbeat timeout'); } catch { /* no-op */ }
-        return;
-      }
-      try {
-        socket.send(JSON.stringify({ type: 'heartbeat', sentAt: Date.now() }));
-      } catch {
-        try { socket.close(4003, 'Heartbeat send failed'); } catch { /* no-op */ }
-      }
-    }, 15000);
+    sendHeartbeat(socket);
+    heartbeatTimer = setInterval(() => sendHeartbeat(socket), HEARTBEAT_INTERVAL_MS);
   }
 
   function scheduleReconnect() {
@@ -357,7 +372,9 @@
       return;
     }
 
-    const delay = Math.min(1200 * (2 ** Math.min(reconnectAttempts, 4)), 18000);
+    // اتصال مجدد با فاصلهٔ ثابت دو ثانیه انجام می‌شود تا در اینترنت ناپایدار
+    // بازیکن مدت طولانی منتظر مرحلهٔ بعدی تلاش نماند.
+    const delay = RECONNECT_INTERVAL_MS;
     reconnectAttempts += 1;
     updateConnectionLabel(false, 'تلاش برای اتصال مجدد');
     if (!reconnectNoticeShown) {
@@ -428,8 +445,16 @@
       return;
     }
 
+    // بعضی شبکه‌ها اتصال را در حالت CONNECTING نگه می‌دارند و close/error دیر می‌رسد.
+    connectionAttemptTimer = setTimeout(() => {
+      if (onlineSocket === socket && socket.readyState === WebSocket.CONNECTING) {
+        try { socket.close(4002, 'Connection open timeout'); } catch { /* no-op */ }
+      }
+    }, 8000);
+
     socket.addEventListener('open', () => {
       if (onlineSocket !== socket) return;
+      stopConnectionAttemptTimer();
       updateConnectionLabel(false, 'در حال تأیید اتاق...');
       startHeartbeat(socket);
       try {
@@ -439,7 +464,7 @@
           if (onlineSocket === socket && !onlineSessionReady) {
             try { socket.close(4002, 'Room handshake timeout'); } catch { /* no-op */ }
           }
-        }, 12000);
+        }, 8000);
       } catch {
         try { socket.close(4002, 'Initial request failed'); } catch { /* no-op */ }
       }
@@ -1069,19 +1094,25 @@
       if (isOnline && (!onlineSocket || onlineSocket.readyState !== WebSocket.OPEN)) scheduleReconnect();
       else if (isOnline && onlineSocket?.readyState === WebSocket.OPEN && !onlineSessionReady) {
         try { onlineSocket.close(4002, 'Session not ready'); } catch { /* no-op */ }
+      } else if (isOnline && onlineSocket?.readyState === WebSocket.OPEN) {
+        sendHeartbeat(onlineSocket);
       }
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden || !isOnline) return;
       if (!onlineSocket || onlineSocket.readyState !== WebSocket.OPEN) scheduleReconnect();
-      else if (lastHeartbeatAckAt && Date.now() - lastHeartbeatAckAt > 45000) {
+      else if (lastHeartbeatAckAt && Date.now() - lastHeartbeatAckAt > HEARTBEAT_TIMEOUT_MS) {
         try { onlineSocket.close(4003, 'Stale connection after resume'); } catch { /* no-op */ }
+      } else if (onlineSocket?.readyState === WebSocket.OPEN) {
+        sendHeartbeat(onlineSocket);
       }
     });
     window.addEventListener('pageshow', () => {
       if (isOnline && (!onlineSocket || onlineSocket.readyState !== WebSocket.OPEN)) scheduleReconnect();
-      else if (isOnline && lastHeartbeatAckAt && Date.now() - lastHeartbeatAckAt > 45000) {
+      else if (isOnline && lastHeartbeatAckAt && Date.now() - lastHeartbeatAckAt > HEARTBEAT_TIMEOUT_MS) {
         try { onlineSocket?.close(4003, 'Stale connection after page restore'); } catch { /* no-op */ }
+      } else if (isOnline && onlineSocket?.readyState === WebSocket.OPEN) {
+        sendHeartbeat(onlineSocket);
       }
     });
   }
